@@ -1,5 +1,5 @@
 @echo off
-setlocal
+setlocal EnableExtensions
 cd /d "%~dp0"
 
 set "DOTNET_EXE=dotnet"
@@ -13,6 +13,24 @@ if errorlevel 1 (
     )
 )
 
+if exist ".env" (
+    for /f "usebackq eol=# tokens=1,* delims==" %%A in (".env") do (
+        if not "%%A"=="" set "%%A=%%B"
+    )
+)
+
+if "%ASPNETCORE_ENVIRONMENT%"=="" set "ASPNETCORE_ENVIRONMENT=Development"
+if "%ASPNETCORE_URLS%"=="" set "ASPNETCORE_URLS=http://localhost:5080"
+
 echo Iniciando Santo Expedito V2...
-"%DOTNET_EXE%" run --project "src\SantoExpedito.Web\SantoExpedito.Web.csproj" %*
-exit /b %ERRORLEVEL%
+echo Ambiente: %ASPNETCORE_ENVIRONMENT%
+echo URL: %ASPNETCORE_URLS%
+echo.
+
+"%DOTNET_EXE%" run --project "src\SantoExpedito.Web\SantoExpedito.Web.csproj" --no-launch-profile %*
+set "EXIT_CODE=%ERRORLEVEL%"
+if not "%EXIT_CODE%"=="0" (
+    echo.
+    echo [ERRO] Execucao finalizada com codigo %EXIT_CODE%.
+)
+exit /b %EXIT_CODE%

@@ -1,0 +1,10 @@
+﻿@model SantoExpedito.Web.ViewModels.ReportsViewModel
+@using SantoExpedito.Application.Common
+@{
+    ViewData["Title"] = "Relatórios";
+    ViewData["ActivePage"] = "relatorios";
+}
+<div class="dashboard-grid">
+  <div class="card"><div class="card-header"><h2>Receita Recebida</h2></div><div style="padding:20px;font-size:28px;font-weight:700;">@Formatters.FormatCurrency(Model.TotalRevenue)</div></div>
+  <div class="card"><div class="card-header"><h2>Pendências</h2></div><div style="padding:20px;color:var(--text-secondary);"><div><strong>Pendentes:</strong> @Model.PendingCount</div><div><strong>Atrasados:</strong> @Model.OverdueCount</div></div></div>
+</div>

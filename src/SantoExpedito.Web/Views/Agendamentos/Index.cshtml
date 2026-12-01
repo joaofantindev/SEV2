@@ -1,0 +1,61 @@
+﻿@model SantoExpedito.Web.ViewModels.AppointmentIndexViewModel
+@using SantoExpedito.Domain.Enums
+@{
+    ViewData["Title"] = "Agendamentos";
+    ViewData["ActivePage"] = "agendamentos";
+}
+<div class="form-card">
+  <div class="form-card-header"><h2>Novo Agendamento / Banho Avulso</h2></div>
+  <div class="form-card-body">
+    <form asp-action="Create" method="post">
+      @Html.AntiForgeryToken()
+      <div class="form-grid">
+        <div class="form-group"><label>Pet</label>
+          <select name="PetId" class="form-control" required>
+            <option value="">Selecione...</option>
+            @foreach (var p in Model.Pets) { <option value="@p.Id">@p.Label</option> }
+          </select>
+        </div>
+        <div class="form-group"><label>Data</label><input name="Date" type="date" class="form-control" value="@Model.Form.Date.ToString("yyyy-MM-dd")" /></div>
+        <div class="form-group"><label>Hora</label><input name="Time" type="time" class="form-control" value="@Model.Form.Time.ToString("HH:mm")" /></div>
+        <div class="form-group"><label>Status</label><select name="Status" class="form-control" asp-items="Html.GetEnumSelectList<AppointmentStatus>()"></select></div>
+        <div class="form-group"><label>Avulso</label><select name="IsOneOff" class="form-control"><option value="false">Não</option><option value="true">Sim</option></select></div>
+        <div class="form-group full"><label>Observações</label><input name="Notes" class="form-control" /></div>
+      </div>
+      <div class="form-actions"><button class="btn-primary" type="submit">Salvar</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2>Agendamentos</h2></div>
+  <div style="overflow:auto;">
+    <table style="width:100%;border-collapse:collapse;">
+      <thead><tr style="text-align:left;border-bottom:1px solid var(--border);">
+        <th style="padding:14px 20px;">Data</th><th>Hora</th><th>Pet</th><th>Cliente</th><th>Status</th><th>Tipo</th><th>Ação</th>
+      </tr></thead>
+      <tbody>
+      @foreach (var a in Model.Items)
+      {
+        <tr style="border-bottom:1px solid var(--border);">
+          <td style="padding:14px 20px;">@a.Date.ToString("dd/MM/yyyy")</td><td>@a.Time.ToString("HH:mm")</td><td>@a.Pet</td><td>@a.Client</td><td>@a.Status</td><td>@(a.IsOneOff ? "Avulso" : "Plano")</td>
+          <td>
+            <form asp-action="Status" method="post" style="display:flex;gap:6px;align-items:center;">
+              @Html.AntiForgeryToken()
+              <input type="hidden" name="id" value="@a.Id" />
+              <select name="status" class="form-control" style="padding:6px 8px;font-size:12px;">
+                @foreach (AppointmentStatus s in Enum.GetValues<AppointmentStatus>())
+                {
+                  <option value="@s" selected="@(s==a.Status)">@s</option>
+                }
+              </select>
+              <button class="btn-secondary" style="padding:6px 10px;" type="submit">OK</button>
+            </form>
+          </td>
+        </tr>
+      }
+      @if (Model.Items.Count == 0) { <tr><td colspan="7" style="padding:20px;color:var(--text-muted);">Nenhum agendamento.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+</div>

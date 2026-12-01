@@ -1,0 +1,28 @@
+﻿@model SantoExpedito.Web.ViewModels.PetIndexViewModel
+@{
+    ViewData["Title"] = "Pets";
+    ViewData["ActivePage"] = "pets";
+}
+<div class="card">
+  <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;"><h2>Pets</h2></div>
+  <div style="padding:16px 20px;border-bottom:1px solid var(--border);">
+    <form method="get" style="display:flex;gap:8px;max-width:420px;">
+      <input name="q" value="@Model.Q" class="form-control" placeholder="Buscar por pet ou cliente" />
+      <button class="btn-secondary" type="submit">Buscar</button>
+    </form>
+  </div>
+  <div style="overflow:auto;">
+    <table style="width:100%;border-collapse:collapse;">
+      <thead><tr style="text-align:left;border-bottom:1px solid var(--border);">
+        <th style="padding:14px 20px;">Pet</th><th>Cliente</th><th>Raça</th><th>Porte</th>
+      </tr></thead>
+      <tbody>
+      @foreach (var p in Model.Items)
+      {
+        <tr style="border-bottom:1px solid var(--border);"><td style="padding:14px 20px;">@p.Name</td><td>@p.ClientName</td><td>@p.Breed</td><td>@p.Size</td></tr>
+      }
+      @if (Model.Items.Count == 0) { <tr><td colspan="4" style="padding:20px;color:var(--text-muted);">Nenhum pet encontrado.</td></tr> }
+      </tbody>
+    </table>
+  </div>
+</div>

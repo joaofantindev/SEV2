@@ -32,7 +32,7 @@ public sealed class PagamentosController : Controller
             Plan = p.Subscription?.PlanType.ToString() ?? "-",
             Amount = p.Amount,
             DueDate = p.DueDate,
-            Status = p.Status
+            Status = p.Status.ToString()
         }).ToList();
 
         ViewData["Title"] = "Pagamentos";

@@ -4,58 +4,104 @@
     ViewData["Title"] = "Agendamentos";
     ViewData["ActivePage"] = "agendamentos";
 }
+
+@if (TempData["Success"] is string ok) { <div class="alert alert-success">@ok</div> }
+@if (TempData["Error"] is string err) { <div class="alert alert-danger">@err</div> }
+
+<div class="page-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+  <h2 style="margin:0;">Agendamentos</h2>
+  <form asp-action="LimparOrfaos" method="post" onsubmit="return confirm('Remover agendamentos órfãos?');">
+    @Html.AntiForgeryToken()
+    <button class="btn-secondary" type="submit"><i class="ti ti-trash"></i> Limpar Órfãos</button>
+  </form>
+</div>
+
 <div class="form-card">
   <div class="form-card-header"><h2>Novo Agendamento / Banho Avulso</h2></div>
   <div class="form-card-body">
-    <form asp-action="Create" method="post">
-      @Html.AntiForgeryToken()
-      <div class="form-grid">
-        <div class="form-group"><label>Pet</label>
-          <select name="PetId" class="form-control" required>
-            <option value="">Selecione...</option>
-            @foreach (var p in Model.Pets) { <option value="@p.Id">@p.Label</option> }
-          </select>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+        <h3 style="margin-bottom:12px;">Agendamento</h3>
+        <div class="form-grid">
+          <div class="form-group"><label>Pet</label>
+            <select asp-for="Form.PetId" class="form-control" required>
+              <option value="">Selecione...</option>
+              @foreach (var p in Model.Pets) { <option value="@p.Id">@p.Label</option> }
+            </select>
+          </div>
+          <div class="form-group"><label>Data</label><input asp-for="Form.Date" type="date" class="form-control" /></div>
+          <div class="form-group"><label>Hora</label><input asp-for="Form.Time" type="time" class="form-control" /></div>
+          <div class="form-group"><label>Status</label><select asp-for="Form.Status" class="form-control" asp-items="Html.GetEnumSelectList<AppointmentStatus>()"></select></div>
+          <div class="form-group"><label>Avulso?</label><input asp-for="Form.IsOneOff" /></div>
+          <div class="form-group full"><label>Obs.</label><input asp-for="Form.Notes" class="form-control" /></div>
         </div>
-        <div class="form-group"><label>Data</label><input name="Date" type="date" class="form-control" value="@Model.Form.Date.ToString("yyyy-MM-dd")" /></div>
-        <div class="form-group"><label>Hora</label><input name="Time" type="time" class="form-control" value="@Model.Form.Time.ToString("HH:mm")" /></div>
-        <div class="form-group"><label>Status</label><select name="Status" class="form-control" asp-items="Html.GetEnumSelectList<AppointmentStatus>()"></select></div>
-        <div class="form-group"><label>Avulso</label><select name="IsOneOff" class="form-control"><option value="false">Não</option><option value="true">Sim</option></select></div>
-        <div class="form-group full"><label>Observações</label><input name="Notes" class="form-control" /></div>
-      </div>
-      <div class="form-actions"><button class="btn-primary" type="submit">Salvar</button></div>
-    </form>
+        <div style="margin-top:12px;"><button class="btn-primary" type="submit">Salvar</button></div>
+      </form>
+
+      <form asp-action="BanhoUnico" method="post">
+        @Html.AntiForgeryToken()
+        <h3 style="margin-bottom:12px;">Banho Único</h3>
+        <div class="form-grid">
+          <div class="form-group"><label>Tutor</label><input name="Tutor" class="form-control" required /></div>
+          <div class="form-group"><label>Telefone</label><input name="Phone" class="form-control" data-mask="phone" /></div>
+          <div class="form-group full"><label>Endereço</label><input name="Address" class="form-control" /></div>
+          <div class="form-group"><label>Pet</label><input name="PetName" class="form-control" required /></div>
+          <div class="form-group"><label>Data</label><input name="Date" type="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" /></div>
+          <div class="form-group"><label>Hora</label><input name="Time" type="time" class="form-control" value="09:00" /></div>
+        </div>
+        <div style="margin-top:12px;"><button class="btn-secondary" type="submit">Criar Banho Único</button></div>
+      </form>
+    </div>
   </div>
 </div>
 
 <div class="card">
-  <div class="card-header"><h2>Agendamentos</h2></div>
+  <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+    <h2>Agenda</h2>
+    <input id="agendaSearch" class="form-control" style="max-width:280px;" placeholder="Buscar..." oninput="filterAgenda(this.value)" />
+  </div>
   <div style="overflow:auto;">
-    <table style="width:100%;border-collapse:collapse;">
-      <thead><tr style="text-align:left;border-bottom:1px solid var(--border);">
-        <th style="padding:14px 20px;">Data</th><th>Hora</th><th>Pet</th><th>Cliente</th><th>Status</th><th>Tipo</th><th>Ação</th>
-      </tr></thead>
-      <tbody>
+    <table>
+      <thead><tr><th>Data</th><th>Hora</th><th>Pet</th><th>Tutor</th><th>Plano</th><th>Status</th><th>Ações</th></tr></thead>
+      <tbody id="agendaRows">
       @foreach (var a in Model.Items)
       {
-        <tr style="border-bottom:1px solid var(--border);">
-          <td style="padding:14px 20px;">@a.Date.ToString("dd/MM/yyyy")</td><td>@a.Time.ToString("HH:mm")</td><td>@a.Pet</td><td>@a.Client</td><td>@a.Status</td><td>@(a.IsOneOff ? "Avulso" : "Plano")</td>
-          <td>
-            <form asp-action="Status" method="post" style="display:flex;gap:6px;align-items:center;">
-              @Html.AntiForgeryToken()
-              <input type="hidden" name="id" value="@a.Id" />
-              <select name="status" class="form-control" style="padding:6px 8px;font-size:12px;">
-                @foreach (AppointmentStatus s in Enum.GetValues<AppointmentStatus>())
-                {
-                  <option value="@s" selected="@(s==a.Status)">@s</option>
-                }
-              </select>
-              <button class="btn-secondary" style="padding:6px 10px;" type="submit">OK</button>
-            </form>
+        <tr>
+          <td>@a.Date.ToString("dd/MM/yyyy")</td>
+          <td>@a.Time.ToString("HH:mm")</td>
+          <td>@a.Pet</td>
+          <td>@a.Client</td>
+          <td>@a.Plan</td>
+          <td>@a.Status</td>
+          <td style="white-space:nowrap;">
+            <form asp-action="Status" method="post" style="display:inline;">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="status" value="EmProcesso" /><button class="btn-secondary" type="submit">Processo</button></form>
+            <form asp-action="Status" method="post" style="display:inline;">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@a.Id" /><input type="hidden" name="status" value="Concluido" /><button class="btn-secondary" type="submit">Concluir</button></form>
+            <details style="display:inline-block;">
+              <summary class="btn-secondary" style="display:inline-flex;cursor:pointer;">Remarcar</summary>
+              <form asp-action="Remarcar" method="post" style="display:flex;gap:6px;margin-top:6px;">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" value="@a.Id" />
+                <input type="date" name="Date" class="form-control" value="@a.Date.ToString("yyyy-MM-dd")" style="width:auto;" />
+                <input type="time" name="Time" class="form-control" value="@a.Time.ToString("HH:mm")" style="width:auto;" />
+                <button class="btn-primary" type="submit">Salvar</button>
+              </form>
+            </details>
           </td>
         </tr>
       }
-      @if (Model.Items.Count == 0) { <tr><td colspan="7" style="padding:20px;color:var(--text-muted);">Nenhum agendamento.</td></tr> }
       </tbody>
     </table>
   </div>
 </div>
+
+@section Scripts {
+<script>
+function filterAgenda(q){
+  q=(q||'').toLowerCase();
+  document.querySelectorAll('#agendaRows tr').forEach(tr=>{
+    tr.style.display = tr.innerText.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+</script>
+}

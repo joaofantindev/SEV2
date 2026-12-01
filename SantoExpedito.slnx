@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SantoExpedito.Application/SantoExpedito.Application.csproj" />
+    <Project Path="src/SantoExpedito.Domain/SantoExpedito.Domain.csproj" />
+    <Project Path="src/SantoExpedito.Infrastructure/SantoExpedito.Infrastructure.csproj" />
+    <Project Path="src/SantoExpedito.Web/SantoExpedito.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SantoExpedito.Application.Tests/SantoExpedito.Application.Tests.csproj" />
+    <Project Path="tests/SantoExpedito.Domain.Tests/SantoExpedito.Domain.Tests.csproj" />
+    <Project Path="tests/SantoExpedito.Infrastructure.Tests/SantoExpedito.Infrastructure.Tests.csproj" />
+    <Project Path="tests/SantoExpedito.Web.Tests/SantoExpedito.Web.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,18 +1,15 @@
-using System.Diagnostics;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using SantoExpedito.Web.Models;
+using System.Diagnostics;
 
 namespace SantoExpedito.Web.Controllers;
 
-public class HomeController : Controller
+public sealed class HomeController : Controller
 {
     public IActionResult Index()
     {
-        return View();
-    }
-
-    public IActionResult Privacy()
-    {
+        ViewData["Title"] = "Dashboard";
+        ViewData["ActivePage"] = "dashboard";
         return View();
     }
 

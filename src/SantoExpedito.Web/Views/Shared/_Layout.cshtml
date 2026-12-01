@@ -1,50 +1,66 @@
 ﻿<!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - SantoExpedito.Web</title>
-    <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/SantoExpedito.Web.styles.css" asp-append-version="true" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@(ViewData["Title"] ?? "Dashboard") | Sto Expedito</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@@tabler/icons-webfont@@latest/tabler-icons.min.css">
+    <link rel="stylesheet" href="~/css/variables.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/layout.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/components.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/responsive.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/forms.css" asp-append-version="true">
 </head>
 <body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">SantoExpedito.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
+@{
+    var page = ViewData["ActivePage"] as string ?? "dashboard";
+    string Active(string name) => string.Equals(page, name, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+<aside class="sidebar">
+    <div class="logo" id="logoBtn">
+        <img src="~/imgs/logo.svg" alt="Sto Expedito" class="logo-img">
     </div>
-
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2026 - SantoExpedito.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+    <nav class="sidebar-nav">
+        <span class="menu-title">Principal</span>
+        <a class="nav-item @Active("dashboard")" data-page="dashboard" asp-controller="Home" asp-action="Index"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
+        <span class="menu-title">Cadastros</span>
+        <a class="nav-item @Active("clientes")" data-page="clientes" href="#"><i class="ti ti-users"></i> Clientes</a>
+        <a class="nav-item @Active("pets")" data-page="pets" href="#"><i class="ti ti-paw"></i> Pets</a>
+        <span class="menu-title">Operações</span>
+        <a class="nav-item @Active("agendamentos")" data-page="agendamentos" href="#"><i class="ti ti-calendar-event"></i> Agendamentos</a>
+        <a class="nav-item @Active("pagamentos")" data-page="pagamentos" href="#"><i class="ti ti-cash"></i> Pagamentos</a>
+        <span class="menu-title">Análises</span>
+        <a class="nav-item @Active("relatorios")" data-page="relatorios" href="#"><i class="ti ti-chart-bar"></i> Relatórios</a>
+        <a class="nav-item @Active("logs")" data-page="logs" href="#"><i class="ti ti-file-text"></i> Logs do Sistema</a>
+    </nav>
+    <div class="sidebar-footer">
+        <div class="avatar">AD</div>
+        <div>
+            <strong>Administrador</strong>
+            <span>Sistema</span>
         </div>
-    </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
-    @await RenderSectionAsync("Scripts", required: false)
+    </div>
+</aside>
+
+<main class="main">
+    <header class="topbar">
+        <div class="topbar-title">
+            <h1 id="pageTitle">@(ViewData["Title"] ?? "Dashboard")</h1>
+            <p>Gestão completa do banho e tosa</p>
+        </div>
+        <div class="topbar-actions">
+            <a href="#" class="btn-secondary" style="text-decoration:none;font-size:12px;padding:8px 14px;"><i class="ti ti-logout"></i> Sair</a>
+            <button class="icon-btn" type="button" aria-label="Notificações"><i class="ti ti-bell"></i><span class="notification-dot"></span></button>
+        </div>
+    </header>
+    <section class="content">
+        @RenderBody()
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

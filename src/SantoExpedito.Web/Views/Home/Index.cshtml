@@ -1,8 +1,27 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Dashboard";
+    ViewData["ActivePage"] = "dashboard";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="page active" id="dashboard">
+    <div class="stats-grid">
+        <div class="stat-card"><div class="stat-icon"><i class="ti ti-users"></i></div><div class="stat-info"><span>Clientes Ativos</span><h3>0</h3></div></div>
+        <div class="stat-card"><div class="stat-icon"><i class="ti ti-paw"></i></div><div class="stat-info"><span>Pets Cadastrados</span><h3>0</h3></div></div>
+        <div class="stat-card"><div class="stat-icon"><i class="ti ti-calendar"></i></div><div class="stat-info"><span>Planos Ativos</span><h3>0</h3></div></div>
+        <div class="stat-card danger"><div class="stat-icon"><i class="ti ti-alert-circle"></i></div><div class="stat-info"><span>Pagamentos Atrasados</span><h3>0</h3></div></div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="card">
+            <div class="card-header"><h2>Base V2</h2></div>
+            <p style="padding:20px;color:var(--text-secondary);line-height:1.6;">
+                Ambiente inicial criado com .NET 10, estrutura em camadas, SDD e identidade visual preservada.
+                Próximas entregas: domínio, formatação de campos, planos semanal/quinzenal/mensal, Excel e notificações.
+            </p>
+        </div>
+        <div class="card">
+            <div class="card-header"><h2>Status</h2></div>
+            <p style="padding:20px;color:var(--text-secondary);line-height:1.6;">Harness pronto. Implementação funcional começará em commits atômicos.</p>
+        </div>
+    </div>
 </div>

@@ -5,7 +5,7 @@ namespace SantoExpedito.Application.Common;
 
 public static class Formatters
 {
-    public static string OnlyDigits(string? value) => Regex.Replace(value ?? string.Empty, "\D", "");
+    public static string OnlyDigits(string? value) => Regex.Replace(value ?? string.Empty, @"\D", "");
 
     public static string FormatCpf(string? value)
     {

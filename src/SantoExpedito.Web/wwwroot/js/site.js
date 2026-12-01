@@ -1,4 +1,20 @@
 ﻿document.addEventListener("DOMContentLoaded", () => {
+  const onlyDigits = (v) => (v || "").replace(/\D/g, "");
+  const maskCpf = (v) => {
+    const d = onlyDigits(v).slice(0, 11);
+    return d.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+  };
+  const maskPhone = (v) => {
+    const d = onlyDigits(v).slice(0, 11);
+    if (d.length <= 10) return d.replace(/(\d{2})(\d)/, "($1) $2").replace(/(\d{4})(\d)/, "$1-$2");
+    return d.replace(/(\d{2})(\d)/, "($1) $2").replace(/(\d{5})(\d)/, "$1-$2");
+  };
+  const maskCep = (v) => onlyDigits(v).slice(0,8).replace(/(\d{5})(\d)/, "$1-$2");
+
+  document.querySelectorAll("[data-mask='cpf']").forEach(el => el.addEventListener("input", e => e.target.value = maskCpf(e.target.value)));
+  document.querySelectorAll("[data-mask='phone']").forEach(el => el.addEventListener("input", e => e.target.value = maskPhone(e.target.value)));
+  document.querySelectorAll("[data-mask='cep']").forEach(el => el.addEventListener("input", e => e.target.value = maskCep(e.target.value)));
+
   const btn = document.getElementById("notifBtn");
   const panel = document.getElementById("notifPanel");
   const content = document.getElementById("notifContent");

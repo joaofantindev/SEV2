@@ -1,0 +1,148 @@
+﻿@model SantoExpedito.Web.ViewModels.ClientFormViewModel
+@using SantoExpedito.Domain.Enums
+@{
+    var isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? "Editar Cliente" : "Novo Cliente";
+    ViewData["ActivePage"] = "clientes";
+}
+
+<form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@Model.Id" method="post">
+    @Html.AntiForgeryToken()
+    <div class="form-card">
+        <div class="form-card-header"><h2>Dados do Cliente</h2></div>
+        <div class="form-card-body">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-grid">
+                <div class="form-group full"><label asp-for="Name"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name"></span></div>
+                <div class="form-group"><label asp-for="Cpf"></label><input asp-for="Cpf" class="form-control" data-mask="cpf" /><span asp-validation-for="Cpf"></span></div>
+                <div class="form-group"><label asp-for="Phone"></label><input asp-for="Phone" class="form-control" data-mask="phone" /><span asp-validation-for="Phone"></span></div>
+                <div class="form-group"><label asp-for="Email"></label><input asp-for="Email" class="form-control" /><span asp-validation-for="Email"></span></div>
+                <div class="form-group"><label asp-for="Cep"></label><input asp-for="Cep" class="form-control" data-mask="cep" /></div>
+                <div class="form-group full"><label asp-for="Address"></label><input asp-for="Address" class="form-control" /></div>
+                <div class="form-group full"><label asp-for="Notes"></label><textarea asp-for="Notes" class="form-control" rows="3"></textarea></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="form-card">
+        <div class="form-card-header" style="justify-content:space-between;"><h2>Pets</h2><button type="button" class="btn-secondary" id="addPetBtn"><i class="ti ti-plus"></i> Pet</button></div>
+        <div class="form-card-body" id="petsContainer">
+            @for (var i = 0; i < Model.Pets.Count; i++)
+            {
+                <div class="pet-entry" data-index="@i">
+                    <input type="hidden" name="Pets.Index" value="@i" />
+                    <input type="hidden" asp-for="Pets[i].Id" />
+                    <div class="form-grid">
+                        <div class="form-group"><label>Nome</label><input asp-for="Pets[i].Name" class="form-control" /></div>
+                        <div class="form-group"><label>Raça</label><input asp-for="Pets[i].Breed" class="form-control" /></div>
+                        <div class="form-group"><label>Porte</label><input asp-for="Pets[i].Size" class="form-control" /></div>
+                        <div class="form-group"><label>Idade</label><input asp-for="Pets[i].Age" class="form-control" /></div>
+                        <div class="form-group"><label>Alimentação</label><input asp-for="Pets[i].Food" class="form-control" /></div>
+                        <div class="form-group"><label>Medicação?</label><select asp-for="Pets[i].HasMedication" class="form-control"><option value="false">Não</option><option value="true">Sim</option></select></div>
+                        <div class="form-group"><label>Nome medicação</label><input asp-for="Pets[i].MedicationName" class="form-control" /></div>
+                        <div class="form-group"><label>Vermífugo</label><input asp-for="Pets[i].VermifugeDate" type="date" class="form-control" /></div>
+                        <div class="form-group"><label>Antipulgas</label><input asp-for="Pets[i].AntiFleaDate" type="date" class="form-control" /></div>
+                        <div class="form-group"><label>Vacinação</label><input asp-for="Pets[i].VaccinationDate" type="date" class="form-control" /></div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="form-card">
+        <div class="form-card-header" style="justify-content:space-between;"><h2>Planos</h2><button type="button" class="btn-secondary" id="addPlanBtn"><i class="ti ti-plus"></i> Plano</button></div>
+        <div class="form-card-body" id="plansContainer">
+            @for (var i = 0; i < Model.Subscriptions.Count; i++)
+            {
+                <div class="pet-entry plan-entry" data-index="@i">
+                    <input type="hidden" name="Subscriptions.Index" value="@i" />
+                    <input type="hidden" asp-for="Subscriptions[i].Id" />
+                    <div class="form-grid">
+                        <div class="form-group"><label>Tipo</label>
+                            <select asp-for="Subscriptions[i].PlanType" class="form-control" asp-items="Html.GetEnumSelectList<PlanType>()"></select>
+                        </div>
+                        <div class="form-group"><label>Valor (R$)</label><input asp-for="Subscriptions[i].Amount" class="form-control" type="number" step="0.01" min="0" /></div>
+                        <div class="form-group"><label>Início</label><input asp-for="Subscriptions[i].StartDate" type="date" class="form-control" /></div>
+                        <div class="form-group"><label>Ativo</label><select asp-for="Subscriptions[i].IsActive" class="form-control"><option value="true">Sim</option><option value="false">Não</option></select></div>
+                        <div class="form-group full"><label>Dias de banho (números 1-31, separados por vírgula)</label>
+                            <input name="Subscriptions[@i].BathDaysRaw" class="form-control" value="@string.Join(",", Model.Subscriptions[i].BathDays)" />
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <a asp-action="Index" class="btn-secondary" style="text-decoration:none;">Cancelar</a>
+        <button type="submit" class="btn-primary">Salvar</button>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+(function(){
+  function reindex(container, itemSelector, prefix){
+    const items = container.querySelectorAll(itemSelector);
+    items.forEach((el, i) => {
+      el.dataset.index = i;
+      el.querySelectorAll('[name]').forEach(inp => {
+        inp.name = inp.name.replace(new RegExp(prefix+'\\[\\d+\\]'), prefix+'['+i+']');
+        if (inp.id) inp.id = inp.id.replace(new RegExp(prefix+'_\\d+__'), prefix+'_'+i+'__');
+      });
+      el.querySelectorAll('[for]').forEach(lbl => { lbl.htmlFor = lbl.htmlFor.replace(new RegExp(prefix+'_\\d+__'), prefix+'_'+i+'__'); });
+      const idx = el.querySelector('input[name="'+prefix+'.Index"]');
+      if (idx) idx.value = i;
+    });
+  }
+
+  const pets = document.getElementById('petsContainer');
+  document.getElementById('addPetBtn').addEventListener('click', () => {
+    const i = pets.querySelectorAll('.pet-entry').length;
+    const html = `<div class="pet-entry" data-index="${i}"><input type="hidden" name="Pets.Index" value="${i}" />
+      <div class="form-grid">
+        <div class="form-group"><label>Nome</label><input name="Pets[${i}].Name" class="form-control" /></div>
+        <div class="form-group"><label>Raça</label><input name="Pets[${i}].Breed" class="form-control" /></div>
+        <div class="form-group"><label>Porte</label><input name="Pets[${i}].Size" class="form-control" /></div>
+        <div class="form-group"><label>Idade</label><input name="Pets[${i}].Age" class="form-control" /></div>
+        <div class="form-group"><label>Alimentação</label><input name="Pets[${i}].Food" class="form-control" /></div>
+        <div class="form-group"><label>Medicação?</label><select name="Pets[${i}].HasMedication" class="form-control"><option value="false">Não</option><option value="true">Sim</option></select></div>
+        <div class="form-group"><label>Nome medicação</label><input name="Pets[${i}].MedicationName" class="form-control" /></div>
+        <div class="form-group"><label>Vermífugo</label><input name="Pets[${i}].VermifugeDate" type="date" class="form-control" /></div>
+        <div class="form-group"><label>Antipulgas</label><input name="Pets[${i}].AntiFleaDate" type="date" class="form-control" /></div>
+        <div class="form-group"><label>Vacinação</label><input name="Pets[${i}].VaccinationDate" type="date" class="form-control" /></div>
+      </div></div>`;
+    pets.insertAdjacentHTML('beforeend', html);
+  });
+
+  const plans = document.getElementById('plansContainer');
+  document.getElementById('addPlanBtn').addEventListener('click', () => {
+    const i = plans.querySelectorAll('.plan-entry').length;
+    const today = new Date().toISOString().slice(0,10);
+    const html = `<div class="pet-entry plan-entry" data-index="${i}"><input type="hidden" name="Subscriptions.Index" value="${i}" />
+      <div class="form-grid">
+        <div class="form-group"><label>Tipo</label><select name="Subscriptions[${i}].PlanType" class="form-control"><option value="1">Semanal</option><option value="2">Quinzenal</option><option value="3" selected>Mensal</option></select></div>
+        <div class="form-group"><label>Valor (R$)</label><input name="Subscriptions[${i}].Amount" class="form-control" type="number" step="0.01" min="0" /></div>
+        <div class="form-group"><label>Início</label><input name="Subscriptions[${i}].StartDate" type="date" class="form-control" value="${today}" /></div>
+        <div class="form-group"><label>Ativo</label><select name="Subscriptions[${i}].IsActive" class="form-control"><option value="true" selected>Sim</option><option value="false">Não</option></select></div>
+        <div class="form-group full"><label>Dias de banho (números 1-31, separados por vírgula)</label><input name="Subscriptions[${i}].BathDaysRaw" class="form-control" /></div>
+      </div></div>`;
+    plans.insertAdjacentHTML('beforeend', html);
+  });
+
+  document.querySelector('form').addEventListener('submit', () => {
+    document.querySelectorAll('[name$=".BathDaysRaw"]').forEach(inp => {
+      const name = inp.name.replace('.BathDaysRaw', '.BathDays');
+      // remove old hidden
+      inp.parentElement.querySelectorAll('input[type="hidden"][data-bath-generated="1"]').forEach(x=>x.remove());
+      const vals = inp.value.split(',').map(x=>x.trim()).filter(x=>/^\d+$/.test(x));
+      vals.forEach(v => {
+        const h = document.createElement('input');
+        h.type='hidden'; h.name=name; h.value=v; h.dataset.bathGenerated='1';
+        inp.parentElement.appendChild(h);
+      });
+    });
+  });
+})();
+</script>
+}

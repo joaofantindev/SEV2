@@ -1,0 +1,87 @@
+﻿using System.ComponentModel.DataAnnotations;
+using SantoExpedito.Domain.Enums;
+
+namespace SantoExpedito.Web.ViewModels;
+
+public sealed class ClientIndexViewModel
+{
+    public string? Q { get; set; }
+    public IReadOnlyList<ClientListItemViewModel> Items { get; set; } = [];
+}
+
+public sealed class ClientListItemViewModel
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Cpf { get; set; } = string.Empty;
+    public string Phone { get; set; } = string.Empty;
+    public string? Email { get; set; }
+    public int PetsCount { get; set; }
+    public int ActivePlansCount { get; set; }
+}
+
+public sealed class ClientFormViewModel
+{
+    public Guid? Id { get; set; }
+
+    [Required(ErrorMessage = "Nome é obrigatório.")]
+    [Display(Name = "Nome")]
+    public string Name { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "CPF é obrigatório.")]
+    [Display(Name = "CPF")]
+    public string Cpf { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "Telefone é obrigatório.")]
+    [Display(Name = "Telefone")]
+    public string Phone { get; set; } = string.Empty;
+
+    [EmailAddress(ErrorMessage = "E-mail inválido.")]
+    [Display(Name = "E-mail")]
+    public string? Email { get; set; }
+
+    [Display(Name = "CEP")]
+    public string? Cep { get; set; }
+
+    [Display(Name = "Endereço")]
+    public string? Address { get; set; }
+
+    [Display(Name = "Observações")]
+    public string? Notes { get; set; }
+
+    public List<PetFormViewModel> Pets { get; set; } = [new()];
+    public List<SubscriptionFormViewModel> Subscriptions { get; set; } = [];
+}
+
+public sealed class PetFormViewModel
+{
+    public Guid? Id { get; set; }
+
+    [Required(ErrorMessage = "Nome do pet é obrigatório.")]
+    public string Name { get; set; } = string.Empty;
+    public string? Breed { get; set; }
+    public string? Size { get; set; }
+    public string? Age { get; set; }
+    public string? Food { get; set; }
+    public DateOnly? VermifugeDate { get; set; }
+    public DateOnly? AntiFleaDate { get; set; }
+    public DateOnly? VaccinationDate { get; set; }
+    public bool HasMedication { get; set; }
+    public string? MedicationName { get; set; }
+}
+
+public sealed class SubscriptionFormViewModel
+{
+    public Guid? Id { get; set; }
+    public Guid? PetId { get; set; }
+
+    [Required]
+    public PlanType PlanType { get; set; } = PlanType.Mensal;
+
+    [Range(0.01, 999999, ErrorMessage = "Valor inválido.")]
+    public decimal Amount { get; set; }
+
+    public List<int> BathDays { get; set; } = [];
+    public DateOnly StartDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    public bool IsActive { get; set; } = true;
+}

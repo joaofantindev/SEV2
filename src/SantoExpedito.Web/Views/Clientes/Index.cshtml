@@ -1,0 +1,55 @@
+﻿@model SantoExpedito.Web.ViewModels.ClientIndexViewModel
+@{
+    ViewData["Title"] = "Clientes";
+    ViewData["ActivePage"] = "clientes";
+}
+
+<div class="card">
+    <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <h2>Clientes</h2>
+        <div style="display:flex;gap:8px;">
+            <a asp-action="Export" class="btn-secondary" style="text-decoration:none;"><i class="ti ti-download"></i> Exportar Excel</a>
+            <a asp-action="Import" class="btn-secondary" style="text-decoration:none;"><i class="ti ti-upload"></i> Importar Excel</a>
+            <a asp-action="Create" class="btn-primary" style="text-decoration:none;"><i class="ti ti-plus"></i> Novo Cliente</a>
+        </div>
+    </div>
+    <div style="padding:16px 20px;border-bottom:1px solid var(--border);">
+        <form method="get" style="display:flex;gap:8px;max-width:420px;">
+            <input name="q" value="@Model.Q" class="form-control" placeholder="Buscar por nome, CPF ou telefone" />
+            <button class="btn-secondary" type="submit">Buscar</button>
+        </form>
+    </div>
+    <div style="overflow:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead><tr style="text-align:left;border-bottom:1px solid var(--border);">
+                <th style="padding:14px 20px;">Nome</th><th>CPF</th><th>Telefone</th><th>E-mail</th><th>Pets</th><th>Planos</th><th style="width:180px;">Ações</th>
+            </tr></thead>
+            <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr style="border-bottom:1px solid var(--border);">
+                    <td style="padding:14px 20px;">@item.Name</td>
+                    <td>@item.Cpf</td>
+                    <td>@item.Phone</td>
+                    <td>@item.Email</td>
+                    <td>@item.PetsCount</td>
+                    <td>@item.ActivePlansCount</td>
+                    <td>
+                        <div style="display:flex;gap:6px;">
+                            <a asp-action="Edit" asp-route-id="@item.Id" class="btn-secondary" style="padding:6px 10px;text-decoration:none;">Editar</a>
+                            <form asp-action="Delete" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Remover este cliente?');" style="margin:0;">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn-secondary" style="padding:6px 10px;">Excluir</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="7" style="padding:20px;color:var(--text-muted);">Nenhum cliente encontrado.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

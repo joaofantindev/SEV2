@@ -1,4 +1,47 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
+﻿document.addEventListener("DOMContentLoaded", () => {
+  const btn = document.getElementById("notifBtn");
+  const panel = document.getElementById("notifPanel");
+  const content = document.getElementById("notifContent");
+  const dot = document.getElementById("notifDot");
+  const clearBtn = document.getElementById("notifClearBtn");
+  if (!btn || !panel || !content || !dot || !clearBtn) return;
 
-// Write your JavaScript code.
+  const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+  const token = tokenInput ? tokenInput.value : null;
+
+  async function loadSummary() {
+    try {
+      const res = await fetch("/Notificacoes/Summary", { headers: { "Accept": "application/json" } });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      const changed = data.changedData ?? data.ChangedData ?? 0;
+      const clients = data.affectedClients ?? data.AffectedClients ?? 0;
+      dot.style.display = changed > 0 ? "block" : "none";
+      content.innerHTML = changed > 0
+        ? `<div><strong>${clients}</strong> cliente(s) com dados modificados</div><div><strong>${changed}</strong> alteração(ões) registrada(s)</div>`
+        : `<div>Nenhuma notificação nova.</div>`;
+    } catch {
+      content.textContent = "Não foi possível carregar notificações.";
+    }
+  }
+
+  btn.addEventListener("click", async () => {
+    panel.style.display = panel.style.display === "none" ? "block" : "none";
+    if (panel.style.display === "block") await loadSummary();
+  });
+
+  clearBtn.addEventListener("click", async () => {
+    try {
+      const headers = {};
+      if (token) headers["RequestVerificationToken"] = token;
+      await fetch("/Notificacoes/Clear", { method: "POST", headers });
+      await loadSummary();
+    } catch { }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!panel.contains(e.target) && !btn.contains(e.target)) panel.style.display = "none";
+  });
+
+  loadSummary();
+});

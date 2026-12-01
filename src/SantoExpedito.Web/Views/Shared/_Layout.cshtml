@@ -16,28 +16,31 @@
 @{
     var page = ViewData["ActivePage"] as string ?? "dashboard";
     string Active(string name) => string.Equals(page, name, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    var userName = User.Identity?.IsAuthenticated == true ? User.Identity!.Name : "Administrador";
+    var initials = string.IsNullOrWhiteSpace(userName) ? "AD" : new string(userName.Where(char.IsLetterOrDigit).Take(2).ToArray()).ToUpperInvariant();
+    if (string.IsNullOrWhiteSpace(initials)) initials = "AD";
 }
+@Html.AntiForgeryToken()
 <aside class="sidebar">
     <div class="logo" id="logoBtn">
         <img src="~/imgs/logo.png" alt="Sto Expedito" class="logo-img">
     </div>
     <nav class="sidebar-nav">
         <span class="menu-title">Principal</span>
-        <a class="nav-item @Active("dashboard")" data-page="dashboard" asp-controller="Home" asp-action="Index"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
+        <a class="nav-item @Active("dashboard")" asp-controller="Home" asp-action="Index"><i class="ti ti-layout-dashboard"></i> Dashboard</a>
         <span class="menu-title">Cadastros</span>
-        <a class="nav-item @Active("clientes")" data-page="clientes" href="#"><i class="ti ti-users"></i> Clientes</a>
-        <a class="nav-item @Active("pets")" data-page="pets" href="#"><i class="ti ti-paw"></i> Pets</a>
+        <a class="nav-item @Active("clientes")" asp-controller="Clientes" asp-action="Index"><i class="ti ti-users"></i> Clientes</a>
+        <a class="nav-item @Active("pets")" asp-controller="Pets" asp-action="Index"><i class="ti ti-paw"></i> Pets</a>
         <span class="menu-title">Operações</span>
-        <a class="nav-item @Active("agendamentos")" data-page="agendamentos" href="#"><i class="ti ti-calendar-event"></i> Agendamentos</a>
-        <a class="nav-item @Active("pagamentos")" data-page="pagamentos" href="#"><i class="ti ti-cash"></i> Pagamentos</a>
+        <a class="nav-item @Active("agendamentos")" asp-controller="Agendamentos" asp-action="Index"><i class="ti ti-calendar-event"></i> Agendamentos</a>
+        <a class="nav-item @Active("pagamentos")" asp-controller="Pagamentos" asp-action="Index"><i class="ti ti-cash"></i> Pagamentos</a>
         <span class="menu-title">Análises</span>
-        <a class="nav-item @Active("relatorios")" data-page="relatorios" href="#"><i class="ti ti-chart-bar"></i> Relatórios</a>
-        <a class="nav-item @Active("logs")" data-page="logs" href="#"><i class="ti ti-file-text"></i> Logs do Sistema</a>
+        <a class="nav-item @Active("relatorios")" asp-controller="Relatorios" asp-action="Index"><i class="ti ti-chart-bar"></i> Relatórios</a>
     </nav>
     <div class="sidebar-footer">
-        <div class="avatar">AD</div>
+        <div class="avatar">@initials</div>
         <div>
-            <strong>Administrador</strong>
+            <strong>@userName</strong>
             <span>Sistema</span>
         </div>
     </div>
@@ -50,18 +53,28 @@
             <p>Gestão completa do banho e tosa</p>
         </div>
         <div class="topbar-actions">
-            <a href="#" class="btn-secondary" style="text-decoration:none;font-size:12px;padding:8px 14px;"><i class="ti ti-logout"></i> Sair</a>
-            <button class="icon-btn" type="button" aria-label="Notificações"><i class="ti ti-bell"></i><span class="notification-dot"></span></button>
+            <form asp-controller="Login" asp-action="Logout" method="post" style="margin:0;">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn-secondary" style="font-size:12px;padding:8px 14px;"><i class="ti ti-logout"></i> Sair</button>
+            </form>
+            <button id="notifBtn" class="icon-btn" type="button" aria-label="Notificações"><i class="ti ti-bell"></i><span id="notifDot" class="notification-dot" style="display:none;"></span></button>
         </div>
     </header>
+    <div id="notifPanel" class="card" style="display:none;position:fixed;right:30px;top:80px;width:340px;z-index:200;padding:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <strong>Notificações</strong>
+            <button id="notifClearBtn" type="button" class="btn-secondary" style="padding:6px 10px;font-size:12px;">Limpar</button>
+        </div>
+        <div id="notifContent" style="font-size:13px;color:var(--text-secondary);">Carregando...</div>
+    </div>
     <section class="content">
+        @if (TempData["Success"] is string success) { <div class="alert alert-success" style="margin-bottom:16px;padding:12px 14px;border-radius:8px;background:#ecfdf5;color:#166534;border:1px solid #bbf7d0;">@success</div> }
+        @if (TempData["Error"] is string error) { <div class="alert alert-danger" style="margin-bottom:16px;padding:12px 14px;border-radius:8px;background:#fef2f2;color:#991b1b;border:1px solid #fecaca;">@error</div> }
         @RenderBody()
     </section>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
-

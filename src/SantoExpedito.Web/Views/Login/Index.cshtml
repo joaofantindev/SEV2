@@ -1,0 +1,50 @@
+﻿@model SantoExpedito.Web.ViewModels.LoginViewModel
+@{
+    Layout = null;
+    ViewData["Title"] = "Login";
+}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Sto Expedito</title>
+    <link rel="stylesheet" href="~/css/variables.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/layout.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/forms.css" asp-append-version="true">
+    <style>
+        body { display:flex; align-items:center; justify-content:center; min-height:100vh; background:var(--bg); padding:24px; }
+        .login-card { width:100%; max-width:420px; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-lg); box-shadow:var(--shadow-md); padding:32px; }
+        .login-logo { text-align:center; margin-bottom:24px; }
+        .login-logo img { max-width:180px; height:auto; }
+        .login-card h2 { font-family:var(--font-title); font-size:20px; margin-bottom:20px; text-align:center; }
+        .validation-summary-errors { color:#dc2626; font-size:13px; margin-bottom:12px; }
+        .validation-summary-errors ul { margin:0; padding-left:18px; }
+        .field-validation-error { color:#dc2626; font-size:12px; }
+    </style>
+</head>
+<body>
+    <div class="login-card">
+        <div class="login-logo">
+            <img src="~/imgs/logo.png" alt="Sto Expedito">
+        </div>
+        <h2>Acesso ao Sistema</h2>
+        <form asp-action="Index" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="ModelOnly"></div>
+            <div class="form-group" style="margin-bottom:14px;">
+                <label asp-for="Username"></label>
+                <input asp-for="Username" class="form-control" autocomplete="username" />
+                <span asp-validation-for="Username"></span>
+            </div>
+            <div class="form-group" style="margin-bottom:20px;">
+                <label asp-for="Password"></label>
+                <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                <span asp-validation-for="Password"></span>
+            </div>
+            <button type="submit" class="btn-primary" style="width:100%;justify-content:center;">Entrar</button>
+        </form>
+    </div>
+</body>
+</html>

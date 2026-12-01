@@ -1,0 +1,23 @@
+﻿@model SantoExpedito.Web.ViewModels.ClientImportViewModel
+@{
+    ViewData["Title"] = "Importar Clientes";
+    ViewData["ActivePage"] = "clientes";
+}
+<div class="form-card">
+  <div class="form-card-header"><h2>Importar Clientes/Pets (Excel)</h2></div>
+  <div class="form-card-body">
+    <p style="color:var(--text-secondary);margin-bottom:16px;">Envie um arquivo .xlsx com colunas: Nome, CPF, Telefone, Email, CEP, Endereco, PetNome, PetRaca, PetPorte, PlanoTipo(Semanal/Quinzenal/Mensal), PlanoValor, PlanoInicio(yyyy-mm-dd), PlanoDias(1,8,15,22).</p>
+    <form asp-action="Import" method="post" enctype="multipart/form-data">
+      @Html.AntiForgeryToken()
+      <div class="form-group">
+        <label asp-for="File">Arquivo Excel</label>
+        <input asp-for="File" type="file" class="form-control" accept=".xlsx" />
+        <span asp-validation-for="File"></span>
+      </div>
+      <div class="form-actions">
+        <a asp-action="Index" class="btn-secondary" style="text-decoration:none;">Voltar</a>
+        <button type="submit" class="btn-primary">Importar</button>
+      </div>
+    </form>
+  </div>
+</div>

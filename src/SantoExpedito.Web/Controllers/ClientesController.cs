@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using ClosedXML.Excel;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SantoExpedito.Application.Common;
@@ -142,7 +143,6 @@ public sealed class ClientesController : Controller
         client.Notes = model.Notes?.Trim();
         client.UpdatedAtUtc = DateTime.UtcNow;
 
-        // Replace pets/subscriptions for simplicity in V2 bootstrap (keeps behavior predictable)
         _db.Payments.RemoveRange(client.Subscriptions.SelectMany(s => s.Payments));
         _db.Subscriptions.RemoveRange(client.Subscriptions);
         _db.Pets.RemoveRange(client.Pets);
@@ -166,6 +166,115 @@ public sealed class ClientesController : Controller
         await _db.SaveChangesAsync();
         await _audit.LogAsync(nameof(Client), id.ToString(), AuditAction.Delete, $"Cliente removido: {client.Name}", User.Identity?.Name);
         TempData["Success"] = "Cliente removido.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    public async Task<IActionResult> Export()
+    {
+        var clients = await _db.Clients.Include(x => x.Pets).Include(x => x.Subscriptions).OrderBy(x => x.Name).ToListAsync();
+        using var wb = new XLWorkbook();
+        var ws = wb.AddWorksheet("Clientes");
+        var headers = new[] { "Nome","CPF","Telefone","Email","CEP","Endereco","PetNome","PetRaca","PetPorte","PlanoTipo","PlanoValor","PlanoInicio","PlanoDias" };
+        for (int i = 0; i < headers.Length; i++) ws.Cell(1, i + 1).Value = headers[i];
+        ws.Row(1).Style.Font.Bold = true;
+
+        var row = 2;
+        foreach (var c in clients)
+        {
+            var pets = c.Pets.Count > 0 ? c.Pets.ToList() : [new Pet { Name = "" }];
+            var subs = c.Subscriptions.Count > 0 ? c.Subscriptions.ToList() : [new Subscription()];
+            var max = Math.Max(pets.Count, subs.Count);
+            for (int i = 0; i < max; i++)
+            {
+                var p = i < pets.Count ? pets[i] : new Pet();
+                var s = i < subs.Count ? subs[i] : null;
+                ws.Cell(row, 1).Value = c.Name;
+                ws.Cell(row, 2).Value = c.Cpf;
+                ws.Cell(row, 3).Value = c.Phone;
+                ws.Cell(row, 4).Value = c.Email ?? "";
+                ws.Cell(row, 5).Value = c.Cep ?? "";
+                ws.Cell(row, 6).Value = c.Address ?? "";
+                ws.Cell(row, 7).Value = p.Name ?? "";
+                ws.Cell(row, 8).Value = p.Breed ?? "";
+                ws.Cell(row, 9).Value = p.Size ?? "";
+                ws.Cell(row, 10).Value = s?.PlanType.ToString() ?? "";
+                ws.Cell(row, 11).Value = s?.Amount ?? 0m;
+                ws.Cell(row, 12).Value = s is null ? "" : s.StartDate.ToString("yyyy-MM-dd");
+                ws.Cell(row, 13).Value = s?.BathDays ?? "";
+                row++;
+            }
+        }
+        ws.Columns().AdjustToContents();
+        using var stream = new MemoryStream();
+        wb.SaveAs(stream);
+        await _audit.LogAsync("Export", "Clientes", AuditAction.Export, "Exportação de clientes para Excel", User.Identity?.Name);
+        return File(stream.ToArray(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "clientes.xlsx");
+    }
+
+    public IActionResult Import()
+    {
+        ViewData["Title"] = "Importar Clientes";
+        ViewData["ActivePage"] = "clientes";
+        return View(new ClientImportViewModel());
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Import(ClientImportViewModel model)
+    {
+        ViewData["Title"] = "Importar Clientes";
+        ViewData["ActivePage"] = "clientes";
+        if (!ModelState.IsValid || model.File is null) return View(model);
+
+        using var stream = model.File.OpenReadStream();
+        using var wb = new XLWorkbook(stream);
+        var ws = wb.Worksheets.First();
+        var rows = ws.RangeUsed()?.RowsUsed().Skip(1) ?? [];
+        var importedClients = 0;
+        foreach (var row in rows)
+        {
+            var name = row.Cell(1).GetString().Trim();
+            if (string.IsNullOrWhiteSpace(name)) continue;
+            var cpf = Formatters.FormatCpf(row.Cell(2).GetString());
+            var client = await _db.Clients.Include(x => x.Pets).Include(x => x.Subscriptions).FirstOrDefaultAsync(x => x.Cpf == cpf && cpf != "");
+            if (client is null)
+            {
+                client = new Client { Name = name, Cpf = cpf, Phone = Formatters.FormatPhone(row.Cell(3).GetString()) };
+                _db.Clients.Add(client);
+                importedClients++;
+            }
+            client.Email = string.IsNullOrWhiteSpace(row.Cell(4).GetString()) ? client.Email : Formatters.NormalizeEmail(row.Cell(4).GetString());
+            client.Cep = string.IsNullOrWhiteSpace(row.Cell(5).GetString()) ? client.Cep : Formatters.FormatCep(row.Cell(5).GetString());
+            client.Address = string.IsNullOrWhiteSpace(row.Cell(6).GetString()) ? client.Address : row.Cell(6).GetString().Trim();
+
+            var petName = row.Cell(7).GetString().Trim();
+            if (!string.IsNullOrWhiteSpace(petName) && !client.Pets.Any(p => p.Name.Equals(petName, StringComparison.OrdinalIgnoreCase)))
+            {
+                client.Pets.Add(new Pet { Name = petName, Breed = row.Cell(8).GetString().Trim(), Size = row.Cell(9).GetString().Trim() });
+            }
+
+            var planTypeStr = row.Cell(10).GetString().Trim();
+            if (Enum.TryParse<PlanType>(planTypeStr, true, out var planType))
+            {
+                var amount = row.Cell(11).TryGetValue<decimal>(out var a) ? a : 0m;
+                var start = DateOnly.TryParse(row.Cell(12).GetString(), out var sd) ? sd : DateOnly.FromDateTime(DateTime.Today);
+                var bathDays = row.Cell(13).GetString();
+                client.Subscriptions.Add(new Subscription
+                {
+                    PlanType = planType, Amount = amount, StartDate = start,
+                    DueDate = PlanRules.CalculateDueDate(start, planType),
+                    BathsPerCycle = PlanRules.GetBathsPerCycle(planType),
+                    BathDays = PlanRules.NormalizeBathDays(PlanRules.ParseBathDays(bathDays)), IsActive = true
+                });
+            }
+        }
+
+        await _db.SaveChangesAsync();
+        foreach (var client in await _db.Clients.Include(x => x.Subscriptions).ToListAsync())
+        {
+            await SyncPaymentsAndAudit(client, "Importação Excel", AuditAction.Import);
+        }
+        TempData["Success"] = $"Importação concluída. Clientes novos: {importedClients}.";
         return RedirectToAction(nameof(Index));
     }
 

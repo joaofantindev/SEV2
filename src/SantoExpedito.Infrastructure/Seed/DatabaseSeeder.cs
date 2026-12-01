@@ -11,15 +11,20 @@ public static class DatabaseSeeder
 {
     public static async Task SeedAsync(AppDbContext db, IConfiguration configuration, CancellationToken cancellationToken = default)
     {
-        await db.Database.EnsureCreatedAsync(cancellationToken);
+        await db.Database.MigrateAsync(cancellationToken);
+
+        var username = configuration["SeedAdmin:Username"];
+        var password = configuration["SeedAdmin:Password"];
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+        {
+            return;
+        }
 
         if (!await db.AdminUsers.AnyAsync(cancellationToken))
         {
-            var username = configuration["SeedAdmin:Username"] ?? "admin";
-            var password = configuration["SeedAdmin:Password"] ?? "admin123";
             db.AdminUsers.Add(new AdminUser
             {
-                Username = username,
+                Username = username.Trim(),
                 PasswordHash = PasswordHasher.Hash(password),
                 Role = UserRole.SuperAdmin,
                 IsActive = true

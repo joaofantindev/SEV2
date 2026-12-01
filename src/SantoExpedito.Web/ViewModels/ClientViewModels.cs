@@ -29,10 +29,12 @@ public sealed class ClientFormViewModel
     public string Name { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "CPF é obrigatório.")]
+    [RegularExpression(@"^(\d{3}\.?\d{3}\.?\d{3}-?\d{2}|\d{11})$", ErrorMessage = "CPF inválido.")]
     [Display(Name = "CPF")]
     public string Cpf { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Telefone é obrigatório.")]
+    [RegularExpression(@"^(\(?\d{2}\)?\s?\d{4,5}-?\d{4}|\d{10,11})$", ErrorMessage = "Telefone inválido.")]
     [Display(Name = "Telefone")]
     public string Phone { get; set; } = string.Empty;
 
@@ -40,6 +42,7 @@ public sealed class ClientFormViewModel
     [Display(Name = "E-mail")]
     public string? Email { get; set; }
 
+    [RegularExpression(@"^(\d{5}-?\d{3}|\d{8})?$", ErrorMessage = "CEP inválido.")]
     [Display(Name = "CEP")]
     public string? Cep { get; set; }
 
@@ -81,6 +84,7 @@ public sealed class SubscriptionFormViewModel
     [Range(0.01, 999999, ErrorMessage = "Valor inválido.")]
     public decimal Amount { get; set; }
 
+    public string? BathDaysRaw { get; set; }
     public List<int> BathDays { get; set; } = [];
     public DateOnly StartDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
     public bool IsActive { get; set; } = true;

@@ -1,0 +1,56 @@
+﻿## .NET / Visual Studio
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+artifacts/
+publish/
+TestResults/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.idea/
+*.DotSettings.user
+
+## Build
+*.dll
+*.exe
+*.pdb
+*.cache
+*.log
+
+## Environment / secrets
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+**/secrets.json
+*.pfx
+*.key
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Database/local
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+pgdata/
+
+## Node/frontend (if added)
+node_modules/
+dist/
+
+## Coverage
+coverage/
+*.coverage
+*.coveragexml
+
+## Temp
+tmp/
+temp/

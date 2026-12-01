@@ -18,7 +18,7 @@ public sealed class NotificacoesController : Controller
     public async Task<IActionResult> Summary()
     {
         var userKey = User.Identity?.Name ?? "system";
-        var summary = await _notifications.GetSummaryAsync(userKey);
+        var summary = await _notifications.GetSummaryAsync(userKey, HttpContext.RequestAborted);
         return Json(summary);
     }
 
@@ -27,7 +27,7 @@ public sealed class NotificacoesController : Controller
     public async Task<IActionResult> Clear()
     {
         var userKey = User.Identity?.Name ?? "system";
-        await _notifications.ClearAsync(userKey, User.Identity?.Name);
-        return Ok();
+        await _notifications.ClearAsync(userKey, User.Identity?.Name, HttpContext.RequestAborted);
+        return Ok(new { ok = true });
     }
 }

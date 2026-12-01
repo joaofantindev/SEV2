@@ -24,15 +24,34 @@ public sealed class NotificationService
 
         var events = await _db.AuditEvents
             .Where(x => x.CreatedAtUtc > since && x.Action != AuditAction.ClearNotifications)
+            .Where(x => x.EntityType == nameof(Client) || x.EntityType == nameof(Pet) || x.EntityType == nameof(Subscription))
             .ToListAsync(cancellationToken);
 
-        var affectedClients = events
-            .Where(x => x.EntityType == nameof(Client))
-            .Select(x => x.EntityId)
-            .Distinct()
-            .Count();
+        var affectedClientIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var e in events)
+        {
+            if (e.EntityType == nameof(Client))
+            {
+                affectedClientIds.Add(e.EntityId);
+                continue;
+            }
 
-        return new NotificationSummaryDto(affectedClients, events.Count, state?.LastClearedAtUtc);
+            if (Guid.TryParse(e.EntityId, out var id))
+            {
+                if (e.EntityType == nameof(Pet))
+                {
+                    var clientId = await _db.Pets.Where(p => p.Id == id).Select(p => p.ClientId.ToString()).FirstOrDefaultAsync(cancellationToken);
+                    if (!string.IsNullOrWhiteSpace(clientId)) affectedClientIds.Add(clientId);
+                }
+                else if (e.EntityType == nameof(Subscription))
+                {
+                    var clientId = await _db.Subscriptions.Where(s => s.Id == id).Select(s => s.ClientId.ToString()).FirstOrDefaultAsync(cancellationToken);
+                    if (!string.IsNullOrWhiteSpace(clientId)) affectedClientIds.Add(clientId);
+                }
+            }
+        }
+
+        return new NotificationSummaryDto(affectedClientIds.Count, events.Count, state?.LastClearedAtUtc);
     }
 
     public async Task ClearAsync(string userKey, string? actor, CancellationToken cancellationToken = default)

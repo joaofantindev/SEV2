@@ -222,3 +222,28 @@ BEGIN
 END $EF$;
 COMMIT;
 
+BEGIN;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261203000000_AddClientTaxidogTosa') THEN
+    ALTER TABLE "Clients" ADD COLUMN "Taxidog" boolean NOT NULL DEFAULT TRUE;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261203000000_AddClientTaxidogTosa') THEN
+    ALTER TABLE "Clients" ADD COLUMN "Tosa" boolean NOT NULL DEFAULT TRUE;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261203000000_AddClientTaxidogTosa') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261203000000_AddClientTaxidogTosa', '10.0.0');
+    END IF;
+END $EF$;
+COMMIT;
+

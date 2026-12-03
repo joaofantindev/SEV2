@@ -23,6 +23,8 @@
             <div class="form-group"><label>CEP</label><div>@(string.IsNullOrWhiteSpace(Model.Cep) ? "-" : Model.Cep)</div></div>
             <div class="form-group full"><label>Endereço</label><div>@(Model.Address ?? "-")</div></div>
             <div class="form-group full"><label>Observações</label><div>@(Model.Notes ?? "-")</div></div>
+            <div class="form-group"><label>Taxidog</label><div>@(Model.Taxidog ? "Incluso" : "Não incluso")</div></div>
+            <div class="form-group"><label>Tosa</label><div>@(Model.Tosa ? "Incluso" : "Não incluso")</div></div>
             <div class="form-group"><label>Cliente desde</label><div>@Model.CreatedAtUtc.ToLocalTime().ToString("dd/MM/yyyy")</div></div>
         </div>
     </div>

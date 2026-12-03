@@ -75,7 +75,9 @@ public sealed class ClientesController : Controller
             Email = string.IsNullOrWhiteSpace(model.Email) ? null : Formatters.NormalizeEmail(model.Email),
             Cep = Formatters.FormatCep(model.Cep),
             Address = model.Address?.Trim(),
-            Notes = model.Notes?.Trim()
+            Notes = model.Notes?.Trim(),
+            Taxidog = model.Taxidog,
+            Tosa = model.Tosa
         };
 
         foreach (var p in model.Pets.Where(p => !string.IsNullOrWhiteSpace(p.Name)))
@@ -117,6 +119,8 @@ public sealed class ClientesController : Controller
             Cep = client.Cep,
             Address = client.Address,
             Notes = client.Notes,
+            Taxidog = client.Taxidog,
+            Tosa = client.Tosa,
             Pets = client.Pets.Select(x => new PetFormViewModel
             {
                 Id = x.Id, Name = x.Name, Breed = x.Breed, Size = x.Size, Age = x.Age, Food = x.Food,
@@ -154,6 +158,8 @@ public sealed class ClientesController : Controller
         client.Cep = Formatters.FormatCep(model.Cep);
         client.Address = model.Address?.Trim();
         client.Notes = model.Notes?.Trim();
+        client.Taxidog = model.Taxidog;
+        client.Tosa = model.Tosa;
         client.UpdatedAtUtc = DateTime.UtcNow;
 
         UpdatePets(client, model.Pets);
@@ -217,6 +223,8 @@ public sealed class ClientesController : Controller
             Cep = Formatters.FormatCep(client.Cep),
             Address = client.Address,
             Notes = client.Notes,
+            Taxidog = client.Taxidog,
+            Tosa = client.Tosa,
             CreatedAtUtc = client.CreatedAtUtc,
             Pets = client.Pets.OrderBy(x => x.Name).Select(p =>
             {
@@ -323,7 +331,7 @@ public sealed class ClientesController : Controller
         for (int i = 0; i < headers.Length; i++) ws.Cell(1, i + 1).Value = headers[i];
         ws.Row(1).Style.Font.Bold = true;
         ws.Cell(2, 1).Value = "Maria Silva";
-        ws.Cell(2, 2).Value = "123.456.789-00";
+        ws.Cell(2, 2).Value = "529.982.247-25";
         ws.Cell(2, 3).Value = "(11) 98765-4321";
         ws.Cell(2, 4).Value = "maria@email.com";
         ws.Cell(2, 5).Value = "01001-000";
@@ -612,6 +620,9 @@ public sealed class ClientesController : Controller
             var s = model.Subscriptions[i];
             if (s.Amount <= 0) ModelState.AddModelError($"Subscriptions[{i}].Amount", "Valor deve ser maior que zero.");
             if (s.BathDays.Count == 0) ModelState.AddModelError($"Subscriptions[{i}].BathDaysRaw", "Informe os dias de banho.");
+            var maxBaths = PlanRules.GetBathsPerCycle(s.PlanType);
+            if (s.BathDays.Count > maxBaths)
+                ModelState.AddModelError($"Subscriptions[{i}].BathDaysRaw", $"O plano {s.PlanType} permite no máximo {maxBaths} dia(s) de banho.");
         }
     }
 

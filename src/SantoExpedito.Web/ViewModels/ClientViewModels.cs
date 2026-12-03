@@ -52,6 +52,12 @@ public sealed class ClientFormViewModel
     [Display(Name = "Observações")]
     public string? Notes { get; set; }
 
+    [Display(Name = "Taxidog")]
+    public bool Taxidog { get; set; } = true;
+
+    [Display(Name = "Tosa")]
+    public bool Tosa { get; set; } = true;
+
     public List<PetFormViewModel> Pets { get; set; } = [new()];
     public List<SubscriptionFormViewModel> Subscriptions { get; set; } = [];
 }
@@ -66,6 +72,8 @@ public sealed class ClientDetailsViewModel
     public string? Cep { get; set; }
     public string? Address { get; set; }
     public string? Notes { get; set; }
+    public bool Taxidog { get; set; }
+    public bool Tosa { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public IReadOnlyList<ClientPetDetailsViewModel> Pets { get; set; } = [];
     public IReadOnlyList<ClientPlanDetailsViewModel> Plans { get; set; } = [];

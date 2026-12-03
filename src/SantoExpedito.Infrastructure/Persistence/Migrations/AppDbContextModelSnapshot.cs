@@ -175,6 +175,12 @@ namespace SantoExpedito.Infrastructure.Persistence.Migrations
                     b.Property<string>("Notes")
                         .HasColumnType("text");
 
+                    b.Property<bool>("Taxidog")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Tosa")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Phone")
                         .IsRequired()
                         .HasMaxLength(20)

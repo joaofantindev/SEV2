@@ -27,6 +27,7 @@ Draft
 
 ## Acceptance criteria
 
-- [ ] UI and domain accept Semanal, Quinzenal, Mensal.
-- [ ] Due date calculation is tested per plan type.
-- [ ] Appointment generation is idempotent and tested.
+- [x] UI and domain accept Semanal, Quinzenal, Mensal.
+- [x] Due date calculation is tested per plan type.
+- [x] Appointment generation is idempotent by subscription + pet + date.
+- [ ] Appointment generation persistence is covered by an automated integration test.

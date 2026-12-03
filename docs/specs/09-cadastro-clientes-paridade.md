@@ -2,7 +2,7 @@
 
 ## Status
 
-Draft
+In progress (MVP increment)
 
 ## Context
 
@@ -49,11 +49,13 @@ that flow. It complements specs 03 and 04 and does not replace them.
 
 ## Acceptance criteria
 
-- [ ] Cadastro creates one client with multiple pets in one transaction.
-- [ ] Server-side validation rejects invalid CPF/CEP/phone/email/value with clear messages.
-- [ ] Subscription, vencimento and bath appointments are derived from the plan rules.
-- [ ] Re-submitting the same cadastro does not duplicate derived records.
-- [ ] Client details show remaining baths, due date, next baths and bath dates.
-- [ ] Editing a client preserves historical subscriptions/payments/appointments.
-- [ ] Relevant changes emit audit events for notifications.
-- [ ] Automated tests cover the new rules and `dotnet build` is clean.
+- [x] Cadastro creates one client with multiple pets in one transaction.
+- [x] Server-side validation rejects invalid CPF/CEP/phone/email/value with clear messages.
+- [x] Subscription, vencimento and bath appointments are derived from the plan rules.
+- [x] Re-submitting the same cadastro does not duplicate derived records.
+- [x] Client details show remaining baths, due date, next baths and bath dates.
+- [x] Editing a client preserves historical subscriptions/payments/appointments.
+- [x] Relevant changes emit audit events for notifications.
+- [x] Automated tests cover CPF, formatters and plan rules; `dotnet build` is clean.
+- [ ] Visual bath-day calendar (currently a capped text field with client/server validation).
+- [ ] CPF encryption at rest (deferred by ADR 0005).

@@ -17,7 +17,9 @@ All user-facing fields must be formatted and validated: name, CPF, phone, CEP, a
 
 ## Acceptance criteria
 
-- [ ] Client and pet CRUD works end-to-end.
-- [ ] Search/filter does not break formatting.
-- [ ] Server-side validation rejects invalid formatted values.
-- [ ] Changes emit audit events.
+- [x] Client CRUD works end-to-end, including multiple pets per client.
+- [x] Search/filter does not break formatting.
+- [x] Server-side validation rejects invalid CPF/phone/CEP/email and duplicate CPF.
+- [x] Changes emit audit events.
+- [x] Client details show plans, remaining baths, due date and next baths.
+- [ ] Pet standalone CRUD/detail and explicit cascade/soft-delete rule.

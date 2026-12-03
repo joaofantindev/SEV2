@@ -1,0 +1,109 @@
+@model SantoExpedito.Web.ViewModels.ClientDetailsViewModel
+@using SantoExpedito.Application.Common
+@using SantoExpedito.Domain.Enums
+@{
+    ViewData["Title"] = "Cliente";
+    ViewData["ActivePage"] = "clientes";
+    var today = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="card">
+    <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <h2>@Model.Name</h2>
+        <div style="display:flex;gap:8px;">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn-secondary" style="text-decoration:none;"><i class="ti ti-pencil"></i> Editar</a>
+            <a asp-action="Index" class="btn-secondary" style="text-decoration:none;"><i class="ti ti-arrow-left"></i> Voltar</a>
+        </div>
+    </div>
+    <div class="form-card-body">
+        <div class="form-grid">
+            <div class="form-group"><label>CPF</label><div>@Model.Cpf</div></div>
+            <div class="form-group"><label>Telefone</label><div>@Model.Phone</div></div>
+            <div class="form-group"><label>E-mail</label><div>@(Model.Email ?? "-")</div></div>
+            <div class="form-group"><label>CEP</label><div>@(string.IsNullOrWhiteSpace(Model.Cep) ? "-" : Model.Cep)</div></div>
+            <div class="form-group full"><label>Endereço</label><div>@(Model.Address ?? "-")</div></div>
+            <div class="form-group full"><label>Observações</label><div>@(Model.Notes ?? "-")</div></div>
+            <div class="form-group"><label>Cliente desde</label><div>@Model.CreatedAtUtc.ToLocalTime().ToString("dd/MM/yyyy")</div></div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h2>Planos</h2></div>
+    <div style="overflow:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead><tr style="text-align:left;border-bottom:1px solid var(--border);">
+                <th style="padding:14px 20px;">Plano</th><th>Valor</th><th>Início</th><th>Vencimento</th><th>Banhos/ciclo</th><th>Dias</th><th>Status</th>
+            </tr></thead>
+            <tbody>
+            @foreach (var plan in Model.Plans)
+            {
+                var overdue = plan.IsActive && plan.DueDate < today;
+                <tr style="border-bottom:1px solid var(--border);">
+                    <td style="padding:14px 20px;">@plan.PlanType</td>
+                    <td>@Formatters.FormatCurrency(plan.Amount)</td>
+                    <td>@Formatters.FormatDate(plan.StartDate)</td>
+                    <td style="@(overdue ? "color:#dc2626;font-weight:600;" : "")">@Formatters.FormatDate(plan.DueDate)</td>
+                    <td>@plan.BathsPerCycle</td>
+                    <td>@string.Join(", ", plan.BathDays)</td>
+                    <td>@(plan.IsActive ? (overdue ? "Vencido" : "Ativo") : "Inativo")</td>
+                </tr>
+            }
+            @if (Model.Plans.Count == 0)
+            {
+                <tr><td colspan="7" style="padding:20px;color:var(--text-muted);">Nenhum plano cadastrado.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h2>Pets</h2></div>
+    <div class="form-card-body">
+        @foreach (var pet in Model.Pets)
+        {
+            <div class="form-card" style="margin-bottom:16px;">
+                <div class="form-card-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+                    <h2>@pet.Name</h2>
+                    <span class="badge">@pet.BathsRemaining banho(s) restante(s)</span>
+                </div>
+                <div class="form-card-body">
+                    <div class="form-grid">
+                        <div class="form-group"><label>Raça</label><div>@(pet.Breed ?? "-")</div></div>
+                        <div class="form-group"><label>Porte</label><div>@(pet.Size ?? "-")</div></div>
+                        <div class="form-group"><label>Idade</label><div>@(pet.Age ?? "-")</div></div>
+                        <div class="form-group"><label>Alimentação</label><div>@(pet.Food ?? "-")</div></div>
+                        <div class="form-group"><label>Medicação</label><div>@(pet.HasMedication ? pet.MedicationName ?? "Sim" : "Não")</div></div>
+                        <div class="form-group"><label>Vermífugo</label><div>@Formatters.FormatDate(pet.VermifugeDate)</div></div>
+                        <div class="form-group"><label>Antipulgas</label><div>@Formatters.FormatDate(pet.AntiFleaDate)</div></div>
+                        <div class="form-group"><label>Vacinação</label><div>@Formatters.FormatDate(pet.VaccinationDate)</div></div>
+                        <div class="form-group"><label>Banhos concluídos no mês</label><div>@pet.BathsCompletedThisMonth</div></div>
+                    </div>
+                    @if (pet.NextBaths.Count > 0)
+                    {
+                        <div style="margin-top:12px;">
+                            <strong>Próximos banhos</strong>
+                            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
+                                @foreach (var bath in pet.NextBaths)
+                                {
+                                    <span class="badge">
+                                        @Formatters.FormatDate(bath.Date)
+                                        @if (bath.AdjustedFromSunday)
+                                        {
+                                            <small>(ajustado de domingo)</small>
+                                        }
+                                    </span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        @if (Model.Pets.Count == 0)
+        {
+            <div style="color:var(--text-muted);">Nenhum pet cadastrado.</div>
+        }
+    </div>
+</div>

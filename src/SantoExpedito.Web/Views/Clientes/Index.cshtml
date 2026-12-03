@@ -28,7 +28,7 @@
             @foreach (var item in Model.Items)
             {
                 <tr style="border-bottom:1px solid var(--border);">
-                    <td style="padding:14px 20px;">@item.Name</td>
+                    <td style="padding:14px 20px;"><a asp-action="Details" asp-route-id="@item.Id" style="color:inherit;text-decoration:none;font-weight:600;">@item.Name</a></td>
                     <td>@item.Cpf</td>
                     <td>@item.Phone</td>
                     <td>@item.Email</td>
@@ -36,6 +36,7 @@
                     <td>@item.ActivePlansCount</td>
                     <td>
                         <div style="display:flex;gap:6px;">
+                            <a asp-action="Details" asp-route-id="@item.Id" class="btn-secondary" style="padding:6px 10px;text-decoration:none;">Detalhes</a>
                             <a asp-action="Edit" asp-route-id="@item.Id" class="btn-secondary" style="padding:6px 10px;text-decoration:none;">Editar</a>
                             <form asp-action="Delete" asp-route-id="@item.Id" method="post" onsubmit="return confirm('Remover este cliente?');" style="margin:0;">
                                 @Html.AntiForgeryToken()

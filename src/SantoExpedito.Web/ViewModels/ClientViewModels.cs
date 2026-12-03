@@ -56,6 +56,57 @@ public sealed class ClientFormViewModel
     public List<SubscriptionFormViewModel> Subscriptions { get; set; } = [];
 }
 
+public sealed class ClientDetailsViewModel
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Cpf { get; set; } = string.Empty;
+    public string Phone { get; set; } = string.Empty;
+    public string? Email { get; set; }
+    public string? Cep { get; set; }
+    public string? Address { get; set; }
+    public string? Notes { get; set; }
+    public DateTime CreatedAtUtc { get; set; }
+    public IReadOnlyList<ClientPetDetailsViewModel> Pets { get; set; } = [];
+    public IReadOnlyList<ClientPlanDetailsViewModel> Plans { get; set; } = [];
+}
+
+public sealed class ClientPetDetailsViewModel
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Breed { get; set; }
+    public string? Size { get; set; }
+    public string? Age { get; set; }
+    public string? Food { get; set; }
+    public bool HasMedication { get; set; }
+    public string? MedicationName { get; set; }
+    public DateOnly? VermifugeDate { get; set; }
+    public DateOnly? AntiFleaDate { get; set; }
+    public DateOnly? VaccinationDate { get; set; }
+    public int BathsCompletedThisMonth { get; set; }
+    public int BathsRemaining { get; set; }
+    public IReadOnlyList<BathDateViewModel> NextBaths { get; set; } = [];
+}
+
+public sealed class BathDateViewModel
+{
+    public DateOnly Date { get; set; }
+    public bool AdjustedFromSunday { get; set; }
+}
+
+public sealed class ClientPlanDetailsViewModel
+{
+    public Guid Id { get; set; }
+    public PlanType PlanType { get; set; }
+    public decimal Amount { get; set; }
+    public DateOnly StartDate { get; set; }
+    public DateOnly DueDate { get; set; }
+    public bool IsActive { get; set; }
+    public int BathsPerCycle { get; set; }
+    public IReadOnlyList<int> BathDays { get; set; } = [];
+}
+
 public sealed class PetFormViewModel
 {
     public Guid? Id { get; set; }

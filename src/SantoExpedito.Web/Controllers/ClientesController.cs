@@ -91,6 +91,7 @@ public sealed class ClientesController : Controller
         _db.Clients.Add(client);
         await _db.SaveChangesAsync();
         await SyncPaymentsAsync(client);
+        await SyncAppointmentsAsync(client);
         await _audit.LogAsync(nameof(Client), client.Id.ToString(), AuditAction.Create, "Cliente cadastrado", User.Identity?.Name, new { client.Name, client.Cpf, Pets = client.Pets.Count, Planos = client.Subscriptions.Count });
         foreach (var pet in client.Pets)
             await _audit.LogAsync(nameof(Pet), pet.Id.ToString(), AuditAction.Create, $"Pet cadastrado: {pet.Name}", User.Identity?.Name, new { client.Id });
@@ -155,19 +156,105 @@ public sealed class ClientesController : Controller
         client.Notes = model.Notes?.Trim();
         client.UpdatedAtUtc = DateTime.UtcNow;
 
-        _db.Payments.RemoveRange(client.Subscriptions.SelectMany(s => s.Payments));
-        _db.Subscriptions.RemoveRange(client.Subscriptions);
-        _db.Pets.RemoveRange(client.Pets);
-        await _db.SaveChangesAsync();
-
-        client.Pets = model.Pets.Where(p => !string.IsNullOrWhiteSpace(p.Name)).Select(MapPet).ToList();
-        client.Subscriptions = model.Subscriptions.Select(MapSubscription).ToList();
+        UpdatePets(client, model.Pets);
+        UpdateSubscriptions(client, model.Subscriptions);
         await _db.SaveChangesAsync();
         await SyncPaymentsAsync(client);
+        await SyncAppointmentsAsync(client);
+
         await _audit.LogAsync(nameof(Client), client.Id.ToString(), AuditAction.Update, "Cliente atualizado", User.Identity?.Name, new { client.Name, client.Cpf, Pets = client.Pets.Count, Planos = client.Subscriptions.Count });
+        foreach (var pet in client.Pets)
+            await _audit.LogAsync(nameof(Pet), pet.Id.ToString(), AuditAction.Update, $"Pet atualizado: {pet.Name}", User.Identity?.Name, new { client.Id });
+        foreach (var sub in client.Subscriptions)
+            await _audit.LogAsync(nameof(Subscription), sub.Id.ToString(), AuditAction.Update, $"Plano atualizado: {sub.PlanType}", User.Identity?.Name, new { client.Id });
 
         TempData["Success"] = "Cliente atualizado com sucesso.";
         return RedirectToAction(nameof(Index));
+    }
+
+    public async Task<IActionResult> Details(Guid id)
+    {
+        var client = await _db.Clients
+            .Include(x => x.Pets)
+            .Include(x => x.Subscriptions)
+            .FirstOrDefaultAsync(x => x.Id == id);
+        if (client is null) return NotFound();
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var nextMonth = monthStart.AddMonths(1);
+        var petIds = client.Pets.Select(x => x.Id).ToList();
+        var completed = await _db.Appointments
+            .Where(a => petIds.Contains(a.PetId) && a.Status == AppointmentStatus.Concluido
+                && a.Date >= monthStart && a.Date < nextMonth)
+            .GroupBy(a => a.PetId)
+            .Select(g => new { PetId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.PetId, x => x.Count);
+
+        var activePlan = client.Subscriptions
+            .Where(x => x.IsActive)
+            .OrderByDescending(x => x.BathsPerCycle)
+            .FirstOrDefault();
+        IReadOnlyList<int> bathDays = activePlan is null ? [] : PlanRules.ParseBathDays(activePlan.BathDays);
+        IReadOnlyList<BathDateViewModel> nextBaths = activePlan is null
+            ? []
+            : PlanRules.GenerateRecurringDates(today, activePlan.BathDays, months: 2)
+                .Take(8)
+                .Select(d => new BathDateViewModel
+                {
+                    Date = d,
+                    AdjustedFromSunday = d.DayOfWeek == DayOfWeek.Monday && bathDays.Contains(d.Day - 1)
+                })
+                .ToList();
+
+        var vm = new ClientDetailsViewModel
+        {
+            Id = client.Id,
+            Name = client.Name,
+            Cpf = Formatters.FormatCpf(client.Cpf),
+            Phone = Formatters.FormatPhone(client.Phone),
+            Email = client.Email,
+            Cep = Formatters.FormatCep(client.Cep),
+            Address = client.Address,
+            Notes = client.Notes,
+            CreatedAtUtc = client.CreatedAtUtc,
+            Pets = client.Pets.OrderBy(x => x.Name).Select(p =>
+            {
+                var done = completed.GetValueOrDefault(p.Id);
+                return new ClientPetDetailsViewModel
+                {
+                    Id = p.Id,
+                    Name = p.Name,
+                    Breed = p.Breed,
+                    Size = p.Size,
+                    Age = p.Age,
+                    Food = p.Food,
+                    HasMedication = p.HasMedication,
+                    MedicationName = p.MedicationName,
+                    VermifugeDate = p.VermifugeDate,
+                    AntiFleaDate = p.AntiFleaDate,
+                    VaccinationDate = p.VaccinationDate,
+                    BathsCompletedThisMonth = done,
+                    BathsRemaining = activePlan is null ? 0 : Math.Max(0, activePlan.BathsPerCycle - done),
+                    NextBaths = nextBaths
+                };
+            }).ToList(),
+            Plans = client.Subscriptions.OrderBy(x => x.StartDate).Select(s => new ClientPlanDetailsViewModel
+            {
+                Id = s.Id,
+                PlanType = s.PlanType,
+                Amount = s.Amount,
+                StartDate = s.StartDate,
+                DueDate = s.DueDate,
+                IsActive = s.IsActive,
+                BathsPerCycle = s.BathsPerCycle,
+                BathDays = PlanRules.ParseBathDays(s.BathDays)
+            }).ToList()
+        };
+
+        ViewData["Title"] = $"Cliente - {client.Name}";
+        ViewData["ActivePage"] = "clientes";
+        return View(vm);
     }
 
     [HttpPost]
@@ -554,6 +641,89 @@ public sealed class ClientesController : Controller
         DueDate = PlanRules.CalculateDueDate(s.StartDate, s.PlanType),
         IsActive = s.IsActive
     };
+
+    private static void UpdatePets(Client client, IEnumerable<PetFormViewModel> modelPets)
+    {
+        foreach (var p in modelPets.Where(p => !string.IsNullOrWhiteSpace(p.Name)))
+        {
+            var pet = p.Id.HasValue ? client.Pets.FirstOrDefault(x => x.Id == p.Id.Value) : null;
+            if (pet is null)
+            {
+                pet = new Pet();
+                client.Pets.Add(pet);
+            }
+
+            pet.Name = p.Name.Trim();
+            pet.Breed = p.Breed?.Trim();
+            pet.Size = p.Size?.Trim();
+            pet.Age = p.Age?.Trim();
+            pet.Food = p.Food?.Trim();
+            pet.VermifugeDate = p.VermifugeDate;
+            pet.AntiFleaDate = p.AntiFleaDate;
+            pet.VaccinationDate = p.VaccinationDate;
+            pet.HasMedication = p.HasMedication;
+            pet.MedicationName = p.MedicationName?.Trim();
+        }
+    }
+
+    private static void UpdateSubscriptions(Client client, IEnumerable<SubscriptionFormViewModel> modelSubscriptions)
+    {
+        foreach (var s in modelSubscriptions)
+        {
+            var subscription = s.Id.HasValue ? client.Subscriptions.FirstOrDefault(x => x.Id == s.Id.Value) : null;
+            if (subscription is null)
+            {
+                subscription = new Subscription();
+                client.Subscriptions.Add(subscription);
+            }
+
+            subscription.PlanType = s.PlanType;
+            subscription.Amount = s.Amount;
+            subscription.BathsPerCycle = PlanRules.GetBathsPerCycle(s.PlanType);
+            subscription.BathDays = PlanRules.NormalizeBathDays(s.BathDays);
+            subscription.StartDate = s.StartDate;
+            subscription.DueDate = PlanRules.CalculateDueDate(s.StartDate, s.PlanType);
+            subscription.IsActive = s.IsActive;
+        }
+    }
+
+    private async Task SyncAppointmentsAsync(Client client)
+    {
+        var activeSubscriptions = client.Subscriptions.Where(x => x.IsActive).ToList();
+        if (activeSubscriptions.Count == 0 || client.Pets.Count == 0) return;
+
+        var subscriptionIds = activeSubscriptions.Select(x => x.Id).ToList();
+        var existing = await _db.Appointments
+            .Where(a => a.SubscriptionId != null && subscriptionIds.Contains(a.SubscriptionId.Value))
+            .Select(a => new { a.SubscriptionId, a.PetId, a.Date })
+            .ToListAsync();
+        var keys = existing.Select(x => (x.SubscriptionId!.Value, x.PetId, x.Date)).ToHashSet();
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        foreach (var subscription in activeSubscriptions)
+        {
+            var dates = PlanRules.GenerateRecurringDates(today, subscription.BathDays);
+            foreach (var pet in client.Pets)
+            {
+                foreach (var date in dates)
+                {
+                    if (!keys.Add((subscription.Id, pet.Id, date))) continue;
+                    _db.Appointments.Add(new Appointment
+                    {
+                        PetId = pet.Id,
+                        SubscriptionId = subscription.Id,
+                        Date = date,
+                        Time = new TimeOnly(8, 0),
+                        Status = AppointmentStatus.EmEspera,
+                        IsOneOff = false,
+                        Notes = "Banho recorrente"
+                    });
+                }
+            }
+        }
+
+        await _db.SaveChangesAsync();
+    }
 
     private async Task SyncPaymentsAsync(Client client)
     {

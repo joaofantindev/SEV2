@@ -93,7 +93,7 @@ public sealed class AgendamentosController : Controller
             client = new Client
             {
                 Name = tutorName,
-                Cpf = $"SEMCPF-{Guid.NewGuid():N}"[..20],
+                Cpf = CpfValidator.GenerateValidPlaceholder(Guid.NewGuid()),
                 Phone = Formatters.FormatPhone(form.Phone),
                 Address = form.Address?.Trim()
             };

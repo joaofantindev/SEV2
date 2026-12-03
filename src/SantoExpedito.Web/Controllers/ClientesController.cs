@@ -326,7 +326,7 @@ public sealed class ClientesController : Controller
 
                 var cpf = Formatters.FormatCpf(cpfRaw);
                 var phone = Formatters.FormatPhone(phoneRaw);
-                if (Formatters.OnlyDigits(cpf).Length != 11) { errors.Add($"Linha {rowNum}: CPF inválido."); continue; }
+                if (!CpfValidator.IsValid(cpf)) { errors.Add($"Linha {rowNum}: CPF inválido."); continue; }
                 if (Formatters.OnlyDigits(phone).Length is < 10 or > 11) { errors.Add($"Linha {rowNum}: Telefone inválido."); continue; }
 
                 var email = GetCell(ws, row, headerMap, "Email");
@@ -502,7 +502,7 @@ public sealed class ClientesController : Controller
 
     private async Task ValidateClientFormAsync(ClientFormViewModel model, Guid? currentId = null)
     {
-        if (Formatters.OnlyDigits(model.Cpf).Length != 11)
+        if (!CpfValidator.IsValid(model.Cpf))
             ModelState.AddModelError(nameof(model.Cpf), "CPF inválido.");
         if (Formatters.OnlyDigits(model.Phone).Length is < 10 or > 11)
             ModelState.AddModelError(nameof(model.Phone), "Telefone inválido.");

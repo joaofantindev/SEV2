@@ -11,7 +11,28 @@
   };
   const maskCep = (v) => onlyDigits(v).slice(0,8).replace(/(\d{5})(\d)/, "$1-$2");
 
-  document.querySelectorAll("[data-mask='cpf']").forEach(el => el.addEventListener("input", e => e.target.value = maskCpf(e.target.value)));
+  const validCpf = (v) => {
+    const d = onlyDigits(v);
+    if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+    for (let pos = 0; pos < 2; pos++) {
+      let sum = 0;
+      for (let i = 0; i < 9 + pos; i++) sum += Number(d[i]) * (10 + pos - i);
+      let digit = (sum * 10) % 11;
+      if (digit === 10) digit = 0;
+      if (digit !== Number(d[9 + pos])) return false;
+    }
+    return true;
+  };
+
+  document.querySelectorAll("[data-mask='cpf']").forEach(el => {
+    el.addEventListener("input", e => {
+      e.target.value = maskCpf(e.target.value);
+      const digits = onlyDigits(e.target.value);
+      const invalid = digits.length === 11 && !validCpf(digits);
+      e.target.classList.toggle("is-invalid", invalid);
+      e.target.setCustomValidity(invalid ? "CPF inválido." : "");
+    });
+  });
   document.querySelectorAll("[data-mask='phone']").forEach(el => el.addEventListener("input", e => e.target.value = maskPhone(e.target.value)));
   document.querySelectorAll("[data-mask='cep']").forEach(el => el.addEventListener("input", e => e.target.value = maskCep(e.target.value)));
 

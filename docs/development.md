@@ -8,9 +8,10 @@
 
 ## Setup
 
-1. Copy `.env.example` to `.env` when application scaffold exists.
-2. Configure secrets with environment variables or `dotnet user-secrets`.
-3. Run verification scripts from repository root.
+1. Copy `.env.example` to `.env`.
+2. Fill `ConnectionStrings__DefaultConnection` and the initial `SeedAdmin__*` credentials in `.env`.
+   The file is ignored by Git and must never be committed.
+3. Run `run.bat` to build and start the app, or use the verification scripts below.
 
 ## Commands
 

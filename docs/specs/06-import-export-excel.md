@@ -2,7 +2,7 @@
 
 ## Status
 
-Draft
+Implemented (MVP)
 
 ## Import
 
@@ -10,14 +10,15 @@ Draft
 - Provide downloadable template for clients/pets.
 - Validate headers, required columns, field formats, duplicates, and plan types.
 - Show preview and row-level errors before final commit.
-- Import writes audit events and notification data.
+- Repeating the same CPF inside one file updates the same client instead of duplicating it; the last row wins for mutable fields and pets/plans are merged.
+- Import writes per-client audit events and notification data.
 
 ## Export
 
 - Export clients/pets to `.xlsx`.
 - Respect current filters/search where applicable.
 - Format CPF/phone/CEP/currency/date fields in output.
-- Include metadata row/sheet name with generation timestamp.
+- Text cells that could be interpreted as formulas are escaped before export.
 
 ## Errors
 
@@ -30,6 +31,7 @@ Draft
 
 ## Acceptance criteria
 
-- [ ] User can upload Excel and import valid clients/pets.
-- [ ] Invalid rows are reported clearly.
-- [ ] User can export current data to Excel.
+- [x] User can upload Excel and import valid clients/pets.
+- [x] Invalid rows are reported clearly.
+- [x] User can export current data to Excel.
+- [x] Duplicate CPF rows in a single file are merged, not duplicated.

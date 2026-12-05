@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using SantoExpedito.Infrastructure.Persistence;
 using SantoExpedito.Infrastructure.Security;
@@ -33,6 +34,7 @@ public sealed class LoginController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("login")]
     public async Task<IActionResult> Index(LoginViewModel model)
     {
         if (!ModelState.IsValid)

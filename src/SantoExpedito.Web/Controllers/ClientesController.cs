@@ -17,11 +17,13 @@ public sealed class ClientesController : Controller
 {
     private readonly AppDbContext _db;
     private readonly IAuditService _audit;
+    private readonly ILogger<ClientesController> _logger;
 
-    public ClientesController(AppDbContext db, IAuditService audit)
+    public ClientesController(AppDbContext db, IAuditService audit, ILogger<ClientesController> logger)
     {
         _db = db;
         _audit = audit;
+        _logger = logger;
     }
 
     public async Task<IActionResult> Index(string? q)
@@ -297,22 +299,22 @@ public sealed class ClientesController : Controller
             {
                 var p = i < pets.Count ? pets[i] : new Pet();
                 var s = i < subs.Count ? subs[i] : null;
-                ws.Cell(row, 1).Value = c.Name;
-                ws.Cell(row, 2).Value = Formatters.FormatCpf(c.Cpf);
-                ws.Cell(row, 3).Value = Formatters.FormatPhone(c.Phone);
-                ws.Cell(row, 4).Value = c.Email ?? "";
-                ws.Cell(row, 5).Value = Formatters.FormatCep(c.Cep);
-                ws.Cell(row, 6).Value = c.Address ?? "";
-                ws.Cell(row, 7).Value = c.Notes ?? "";
-                ws.Cell(row, 8).Value = p.Name ?? "";
-                ws.Cell(row, 9).Value = p.Breed ?? "";
-                ws.Cell(row, 10).Value = p.Size ?? "";
-                ws.Cell(row, 11).Value = p.Age ?? "";
-                ws.Cell(row, 12).Value = s?.PlanType.ToString() ?? "";
+                ws.Cell(row, 1).Value = SafeExcelText(c.Name);
+                ws.Cell(row, 2).Value = SafeExcelText(Formatters.FormatCpf(c.Cpf));
+                ws.Cell(row, 3).Value = SafeExcelText(Formatters.FormatPhone(c.Phone));
+                ws.Cell(row, 4).Value = SafeExcelText(c.Email ?? "");
+                ws.Cell(row, 5).Value = SafeExcelText(Formatters.FormatCep(c.Cep));
+                ws.Cell(row, 6).Value = SafeExcelText(c.Address ?? "");
+                ws.Cell(row, 7).Value = SafeExcelText(c.Notes ?? "");
+                ws.Cell(row, 8).Value = SafeExcelText(p.Name ?? "");
+                ws.Cell(row, 9).Value = SafeExcelText(p.Breed ?? "");
+                ws.Cell(row, 10).Value = SafeExcelText(p.Size ?? "");
+                ws.Cell(row, 11).Value = SafeExcelText(p.Age ?? "");
+                ws.Cell(row, 12).Value = SafeExcelText(s?.PlanType.ToString() ?? "");
                 ws.Cell(row, 13).Value = s?.Amount ?? 0m;
-                ws.Cell(row, 14).Value = s is null ? "" : s.StartDate.ToString("yyyy-MM-dd");
-                ws.Cell(row, 15).Value = s?.BathDays ?? "";
-                ws.Cell(row, 16).Value = s?.IsActive == true ? "Sim" : s is null ? "" : "Não";
+                ws.Cell(row, 14).Value = SafeExcelText(s is null ? "" : s.StartDate.ToString("yyyy-MM-dd"));
+                ws.Cell(row, 15).Value = SafeExcelText(s?.BathDays ?? "");
+                ws.Cell(row, 16).Value = SafeExcelText(s?.IsActive == true ? "Sim" : s is null ? "" : "Não");
                 row++;
             }
         }
@@ -401,8 +403,9 @@ public sealed class ClientesController : Controller
 
             var rows = ws.RangeUsed()?.RowsUsed().Skip(1).ToList() ?? [];
             var errors = new List<string>();
-            var importedClients = 0;
-            var updatedClients = 0;
+            var clientsByCpf = new Dictionary<string, Client>(StringComparer.OrdinalIgnoreCase);
+            var importedClients = new HashSet<Client>();
+            var updatedClients = new HashSet<Client>();
 
             foreach (var row in rows)
             {
@@ -431,19 +434,27 @@ public sealed class ClientesController : Controller
                     continue;
                 }
 
-                var client = await _db.Clients.Include(x => x.Pets).Include(x => x.Subscriptions).FirstOrDefaultAsync(x => x.Cpf == cpf);
-                if (client is null)
+                if (!clientsByCpf.TryGetValue(cpf, out var client))
                 {
-                    client = new Client { Name = name.Trim(), Cpf = cpf, Phone = phone };
-                    _db.Clients.Add(client);
-                    importedClients++;
+                    client = await _db.Clients.Include(x => x.Pets).Include(x => x.Subscriptions).FirstOrDefaultAsync(x => x.Cpf == cpf);
+                    if (client is null)
+                    {
+                        client = new Client { Cpf = cpf };
+                        _db.Clients.Add(client);
+                        importedClients.Add(client);
+                    }
+                    else
+                    {
+                        updatedClients.Add(client);
+                    }
+                    clientsByCpf[cpf] = client;
                 }
-                else
+
+                client.Name = name.Trim();
+                client.Phone = phone;
+                if (_db.Entry(client).State != EntityState.Added)
                 {
-                    client.Name = name.Trim();
-                    client.Phone = phone;
                     client.UpdatedAtUtc = DateTime.UtcNow;
-                    updatedClients++;
                 }
 
                 client.Email = string.IsNullOrWhiteSpace(email) ? client.Email : Formatters.NormalizeEmail(email);
@@ -510,16 +521,31 @@ public sealed class ClientesController : Controller
             }
 
             await _db.SaveChangesAsync();
-            foreach (var client in await _db.Clients.Include(x => x.Subscriptions).ToListAsync())
+            foreach (var client in clientsByCpf.Values)
             {
                 await SyncPaymentsAsync(client);
+                await SyncAppointmentsAsync(client);
             }
-            await _audit.LogAsync("Import", "Clientes", AuditAction.Import, "Importação Excel de clientes", User.Identity?.Name, new { importedClients, updatedClients, rows = rows.Count });
-            TempData["Success"] = $"Importação concluída. Novos: {importedClients}, atualizados: {updatedClients}.";
+
+            foreach (var client in clientsByCpf.Values)
+            {
+                var isNew = importedClients.Contains(client);
+                await _audit.LogAsync(
+                    nameof(Client),
+                    client.Id.ToString(),
+                    isNew ? AuditAction.Create : AuditAction.Update,
+                    isNew ? "Cliente importado via Excel" : "Cliente atualizado via Excel",
+                    User.Identity?.Name,
+                    new { client.Name, client.Cpf, Pets = client.Pets.Count, Planos = client.Subscriptions.Count });
+            }
+
+            await _audit.LogAsync("Import", "Clientes", AuditAction.Import, "Importação Excel de clientes", User.Identity?.Name, new { importedClients = importedClients.Count, updatedClients = updatedClients.Count, rows = rows.Count });
+            TempData["Success"] = $"Importação concluída. Novos: {importedClients.Count}, atualizados: {updatedClients.Count}.";
             return RedirectToAction(nameof(Index));
         }
-        catch
+        catch (Exception ex)
         {
+            _logger.LogError(ex, "Falha ao importar clientes via Excel.");
             ModelState.AddModelError(nameof(model.File), "Não foi possível ler o arquivo Excel. Verifique se é um .xlsx válido.");
             return View(model);
         }
@@ -561,6 +587,14 @@ public sealed class ClientesController : Controller
     }
 
     private static string? NullIfEmpty(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    private static string SafeExcelText(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return string.Empty;
+        if (value[0] is '=' or '+' or '-' or '@' or '\t' or '\r')
+            return "'" + value;
+        return value;
+    }
 
     private IActionResult FormView(ClientFormViewModel model, string title)
     {

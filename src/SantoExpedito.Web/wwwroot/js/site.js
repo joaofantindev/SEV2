@@ -51,12 +51,27 @@
       const res = await fetch("/Notificacoes/Summary", { headers: { "Accept": "application/json" } });
       if (!res.ok) throw new Error();
       const data = await res.json();
-      const changed = data.changedData ?? data.ChangedData ?? 0;
-      const clients = data.affectedClients ?? data.AffectedClients ?? 0;
+      const changed = Number(data.changedData ?? data.ChangedData ?? 0);
+      const clients = Number(data.affectedClients ?? data.AffectedClients ?? 0);
       dot.style.display = changed > 0 ? "block" : "none";
-      content.innerHTML = changed > 0
-        ? `<div><strong>${clients}</strong> cliente(s) com dados modificados</div><div><strong>${changed}</strong> alteração(ões) registrada(s)</div>`
-        : `<div>Nenhuma notificação nova.</div>`;
+      content.replaceChildren();
+      if (changed > 0) {
+        const clientsLine = document.createElement("div");
+        const clientsValue = document.createElement("strong");
+        clientsValue.textContent = String(clients);
+        clientsLine.append(clientsValue, document.createTextNode(" cliente(s) com dados modificados"));
+
+        const changedLine = document.createElement("div");
+        const changedValue = document.createElement("strong");
+        changedValue.textContent = String(changed);
+        changedLine.append(changedValue, document.createTextNode(" alteração(ões) registrada(s)"));
+
+        content.append(clientsLine, changedLine);
+      } else {
+        const empty = document.createElement("div");
+        empty.textContent = "Nenhuma notificação nova.";
+        content.append(empty);
+      }
     } catch {
       content.textContent = "Não foi possível carregar notificações.";
     }

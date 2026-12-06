@@ -74,10 +74,10 @@ public sealed class ClientesController : Controller
             Name = model.Name.Trim(),
             Cpf = Formatters.FormatCpf(model.Cpf),
             Phone = Formatters.FormatPhone(model.Phone),
-            Email = string.IsNullOrWhiteSpace(model.Email) ? null : Formatters.NormalizeEmail(model.Email),
-            Cep = Formatters.FormatCep(model.Cep),
-            Address = model.Address?.Trim(),
-            Notes = model.Notes?.Trim(),
+            Email = model.Email,
+            Cep = model.Cep,
+            Address = model.Address,
+            Notes = model.Notes,
             Taxidog = model.Taxidog,
             Tosa = model.Tosa
         };
@@ -156,10 +156,10 @@ public sealed class ClientesController : Controller
         client.Name = model.Name.Trim();
         client.Cpf = Formatters.FormatCpf(model.Cpf);
         client.Phone = Formatters.FormatPhone(model.Phone);
-        client.Email = string.IsNullOrWhiteSpace(model.Email) ? null : Formatters.NormalizeEmail(model.Email);
-        client.Cep = Formatters.FormatCep(model.Cep);
-        client.Address = model.Address?.Trim();
-        client.Notes = model.Notes?.Trim();
+        client.Email = model.Email;
+        client.Cep = model.Cep;
+        client.Address = model.Address;
+        client.Notes = model.Notes;
         client.Taxidog = model.Taxidog;
         client.Tosa = model.Tosa;
         client.UpdatedAtUtc = DateTime.UtcNow;
@@ -427,11 +427,16 @@ public sealed class ClientesController : Controller
                 if (!CpfValidator.IsValid(cpf)) { errors.Add($"Linha {rowNum}: CPF inválido."); continue; }
                 if (Formatters.OnlyDigits(phone).Length is < 10 or > 11) { errors.Add($"Linha {rowNum}: Telefone inválido."); continue; }
 
-                var email = GetCell(ws, row, headerMap, "Email");
-                if (!string.IsNullOrWhiteSpace(email) && !new EmailAddressAttribute().IsValid(email))
+                var emailRaw = GetCell(ws, row, headerMap, "Email");
+                string? email = null;
+                if (!MissingValue.IsMissing(emailRaw))
                 {
-                    errors.Add($"Linha {rowNum}: E-mail inválido.");
-                    continue;
+                    email = Formatters.NormalizeEmail(emailRaw);
+                    if (!new EmailAddressAttribute().IsValid(email))
+                    {
+                        errors.Add($"Linha {rowNum}: E-mail inválido.");
+                        continue;
+                    }
                 }
 
                 if (!clientsByCpf.TryGetValue(cpf, out var client))
@@ -457,13 +462,17 @@ public sealed class ClientesController : Controller
                     client.UpdatedAtUtc = DateTime.UtcNow;
                 }
 
-                client.Email = string.IsNullOrWhiteSpace(email) ? client.Email : Formatters.NormalizeEmail(email);
+                if (MissingValue.IsExplicitMissing(emailRaw)) client.Email = null;
+                else if (!string.IsNullOrWhiteSpace(emailRaw)) client.Email = email;
                 var cep = GetCell(ws, row, headerMap, "CEP");
-                client.Cep = string.IsNullOrWhiteSpace(cep) ? client.Cep : Formatters.FormatCep(cep);
+                if (MissingValue.IsExplicitMissing(cep)) client.Cep = null;
+                else if (!string.IsNullOrWhiteSpace(cep)) client.Cep = Formatters.FormatCep(cep);
                 var address = GetCell(ws, row, headerMap, "Endereco");
-                client.Address = string.IsNullOrWhiteSpace(address) ? client.Address : address.Trim();
+                if (MissingValue.IsExplicitMissing(address)) client.Address = null;
+                else if (!string.IsNullOrWhiteSpace(address)) client.Address = address.Trim();
                 var notes = GetCell(ws, row, headerMap, "Observacoes");
-                client.Notes = string.IsNullOrWhiteSpace(notes) ? client.Notes : notes.Trim();
+                if (MissingValue.IsExplicitMissing(notes)) client.Notes = null;
+                else if (!string.IsNullOrWhiteSpace(notes)) client.Notes = notes.Trim();
 
                 var petName = GetCell(ws, row, headerMap, "PetNome");
                 if (!string.IsNullOrWhiteSpace(petName) && !client.Pets.Any(p => p.Name.Equals(petName.Trim(), StringComparison.OrdinalIgnoreCase)))
@@ -471,9 +480,9 @@ public sealed class ClientesController : Controller
                     client.Pets.Add(new Pet
                     {
                         Name = petName.Trim(),
-                        Breed = NullIfEmpty(GetCell(ws, row, headerMap, "PetRaca")),
-                        Size = NullIfEmpty(GetCell(ws, row, headerMap, "PetPorte")),
-                        Age = NullIfEmpty(GetCell(ws, row, headerMap, "PetIdade"))
+                        Breed = MissingValue.NormalizeOptional(GetCell(ws, row, headerMap, "PetRaca")),
+                        Size = MissingValue.NormalizeOptional(GetCell(ws, row, headerMap, "PetPorte")),
+                        Age = MissingValue.NormalizeOptional(GetCell(ws, row, headerMap, "PetIdade"))
                     });
                 }
 
@@ -610,22 +619,54 @@ public sealed class ClientesController : Controller
 
     private void NormalizeClient(ClientFormViewModel model)
     {
+        ClearMissingOptionalErrors(model);
+
         model.Name = model.Name?.Trim() ?? string.Empty;
         model.Cpf = Formatters.FormatCpf(model.Cpf);
         model.Phone = Formatters.FormatPhone(model.Phone);
-        model.Cep = Formatters.FormatCep(model.Cep);
-        model.Email = string.IsNullOrWhiteSpace(model.Email) ? null : Formatters.NormalizeEmail(model.Email);
-        model.Address = model.Address?.Trim();
-        model.Notes = model.Notes?.Trim();
+        model.Cep = MissingValue.IsMissing(model.Cep) ? null : Formatters.FormatCep(model.Cep);
+        model.Email = MissingValue.IsMissing(model.Email) ? null : Formatters.NormalizeEmail(model.Email);
+        model.Address = MissingValue.NormalizeOptional(model.Address);
+        model.Notes = MissingValue.NormalizeOptional(model.Notes);
 
         model.Pets = model.Pets ?? [];
         model.Subscriptions = model.Subscriptions ?? [];
+
+        foreach (var p in model.Pets)
+        {
+            p.Name = p.Name?.Trim() ?? string.Empty;
+            p.Breed = MissingValue.NormalizeOptional(p.Breed);
+            p.Size = MissingValue.NormalizeOptional(p.Size);
+            p.Age = MissingValue.NormalizeOptional(p.Age);
+            p.Food = MissingValue.NormalizeOptional(p.Food);
+            p.MedicationName = MissingValue.NormalizeOptional(p.MedicationName);
+            if (p.HasMedication && string.IsNullOrWhiteSpace(p.MedicationName))
+                p.HasMedication = false;
+        }
 
         foreach (var s in model.Subscriptions)
         {
             var raw = s.BathDaysRaw ?? string.Join(",", s.BathDays);
             s.BathDays = PlanRules.ParseBathDays(raw).ToList();
             s.BathDaysRaw = string.Join(",", s.BathDays);
+        }
+    }
+
+    private void ClearMissingOptionalErrors(ClientFormViewModel model)
+    {
+        if (MissingValue.IsMissing(model.Email)) ModelState.Remove(nameof(model.Email));
+        if (MissingValue.IsMissing(model.Cep)) ModelState.Remove(nameof(model.Cep));
+        if (MissingValue.IsMissing(model.Address)) ModelState.Remove(nameof(model.Address));
+        if (MissingValue.IsMissing(model.Notes)) ModelState.Remove(nameof(model.Notes));
+
+        for (var i = 0; i < (model.Pets?.Count ?? 0); i++)
+        {
+            var p = model.Pets![i];
+            if (MissingValue.IsMissing(p.Breed)) ModelState.Remove($"Pets[{i}].{nameof(p.Breed)}");
+            if (MissingValue.IsMissing(p.Size)) ModelState.Remove($"Pets[{i}].{nameof(p.Size)}");
+            if (MissingValue.IsMissing(p.Age)) ModelState.Remove($"Pets[{i}].{nameof(p.Age)}");
+            if (MissingValue.IsMissing(p.Food)) ModelState.Remove($"Pets[{i}].{nameof(p.Food)}");
+            if (MissingValue.IsMissing(p.MedicationName)) ModelState.Remove($"Pets[{i}].{nameof(p.MedicationName)}");
         }
     }
 
@@ -636,7 +677,7 @@ public sealed class ClientesController : Controller
         if (Formatters.OnlyDigits(model.Phone).Length is < 10 or > 11)
             ModelState.AddModelError(nameof(model.Phone), "Telefone inválido.");
         if (!string.IsNullOrWhiteSpace(model.Cep) && Formatters.OnlyDigits(model.Cep).Length != 8)
-            ModelState.AddModelError(nameof(model.Cep), "CEP inválido.");
+            ModelState.AddModelError(nameof(model.Cep), "CEP inválido. Use 8 dígitos ou deixe em branco / \"faltante\".");
 
         var cpfDigits = Formatters.OnlyDigits(model.Cpf);
         if (cpfDigits.Length == 11)
@@ -648,6 +689,11 @@ public sealed class ClientesController : Controller
         var validPets = model.Pets.Where(p => !string.IsNullOrWhiteSpace(p.Name)).ToList();
         if (validPets.Count == 0)
             ModelState.AddModelError(string.Empty, "Informe ao menos um pet.");
+        for (int i = 0; i < model.Pets.Count; i++)
+        {
+            if (model.Pets[i].HasMedication && string.IsNullOrWhiteSpace(model.Pets[i].MedicationName))
+                ModelState.AddModelError($"Pets[{i}].MedicationName", "Informe o nome da medicação ou marque como faltante.");
+        }
 
         for (int i = 0; i < model.Subscriptions.Count; i++)
         {
@@ -664,15 +710,15 @@ public sealed class ClientesController : Controller
     {
         Id = p.Id ?? Guid.NewGuid(),
         Name = p.Name.Trim(),
-        Breed = p.Breed?.Trim(),
-        Size = p.Size?.Trim(),
-        Age = p.Age?.Trim(),
-        Food = p.Food?.Trim(),
+        Breed = MissingValue.NormalizeOptional(p.Breed),
+        Size = MissingValue.NormalizeOptional(p.Size),
+        Age = MissingValue.NormalizeOptional(p.Age),
+        Food = MissingValue.NormalizeOptional(p.Food),
         VermifugeDate = p.VermifugeDate,
         AntiFleaDate = p.AntiFleaDate,
         VaccinationDate = p.VaccinationDate,
-        HasMedication = p.HasMedication,
-        MedicationName = p.MedicationName?.Trim()
+        HasMedication = p.HasMedication && !string.IsNullOrWhiteSpace(MissingValue.NormalizeOptional(p.MedicationName)),
+        MedicationName = MissingValue.NormalizeOptional(p.MedicationName)
     };
 
     private static Subscription MapSubscription(SubscriptionFormViewModel s) => new()
@@ -699,15 +745,15 @@ public sealed class ClientesController : Controller
             }
 
             pet.Name = p.Name.Trim();
-            pet.Breed = p.Breed?.Trim();
-            pet.Size = p.Size?.Trim();
-            pet.Age = p.Age?.Trim();
-            pet.Food = p.Food?.Trim();
+            pet.Breed = MissingValue.NormalizeOptional(p.Breed);
+            pet.Size = MissingValue.NormalizeOptional(p.Size);
+            pet.Age = MissingValue.NormalizeOptional(p.Age);
+            pet.Food = MissingValue.NormalizeOptional(p.Food);
             pet.VermifugeDate = p.VermifugeDate;
             pet.AntiFleaDate = p.AntiFleaDate;
             pet.VaccinationDate = p.VaccinationDate;
-            pet.HasMedication = p.HasMedication;
-            pet.MedicationName = p.MedicationName?.Trim();
+            pet.MedicationName = MissingValue.NormalizeOptional(p.MedicationName);
+            pet.HasMedication = p.HasMedication && !string.IsNullOrWhiteSpace(pet.MedicationName);
         }
     }
 
@@ -789,3 +835,11 @@ public sealed class ClientesController : Controller
         await _db.SaveChangesAsync();
     }
 }
+
+
+
+
+
+
+
+

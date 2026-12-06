@@ -1,4 +1,4 @@
-@model SantoExpedito.Web.ViewModels.ClientDetailsViewModel
+﻿@model SantoExpedito.Web.ViewModels.ClientDetailsViewModel
 @using SantoExpedito.Application.Common
 @using SantoExpedito.Domain.Enums
 @{
@@ -19,10 +19,10 @@
         <div class="form-grid">
             <div class="form-group"><label>CPF</label><div>@Model.Cpf</div></div>
             <div class="form-group"><label>Telefone</label><div>@Model.Phone</div></div>
-            <div class="form-group"><label>E-mail</label><div>@(Model.Email ?? "-")</div></div>
-            <div class="form-group"><label>CEP</label><div>@(string.IsNullOrWhiteSpace(Model.Cep) ? "-" : Model.Cep)</div></div>
-            <div class="form-group full"><label>Endereço</label><div>@(Model.Address ?? "-")</div></div>
-            <div class="form-group full"><label>Observações</label><div>@(Model.Notes ?? "-")</div></div>
+            <div class="form-group"><label>E-mail</label><div>@MissingValue.Display(Model.Email)</div></div>
+            <div class="form-group"><label>CEP</label><div>@MissingValue.Display(Model.Cep)</div></div>
+            <div class="form-group full"><label>Endereço</label><div>@MissingValue.Display(Model.Address)</div></div>
+            <div class="form-group full"><label>Observações</label><div>@MissingValue.Display(Model.Notes)</div></div>
             <div class="form-group"><label>Taxidog</label><div>@(Model.Taxidog ? "Incluso" : "Não incluso")</div></div>
             <div class="form-group"><label>Tosa</label><div>@(Model.Tosa ? "Incluso" : "Não incluso")</div></div>
             <div class="form-group"><label>Cliente desde</label><div>@Model.CreatedAtUtc.ToLocalTime().ToString("dd/MM/yyyy")</div></div>
@@ -72,11 +72,11 @@
                 </div>
                 <div class="form-card-body">
                     <div class="form-grid">
-                        <div class="form-group"><label>Raça</label><div>@(pet.Breed ?? "-")</div></div>
-                        <div class="form-group"><label>Porte</label><div>@(pet.Size ?? "-")</div></div>
-                        <div class="form-group"><label>Idade</label><div>@(pet.Age ?? "-")</div></div>
-                        <div class="form-group"><label>Alimentação</label><div>@(pet.Food ?? "-")</div></div>
-                        <div class="form-group"><label>Medicação</label><div>@(pet.HasMedication ? pet.MedicationName ?? "Sim" : "Não")</div></div>
+                        <div class="form-group"><label>Raça</label><div>@MissingValue.Display(pet.Breed)</div></div>
+                        <div class="form-group"><label>Porte</label><div>@MissingValue.Display(pet.Size)</div></div>
+                        <div class="form-group"><label>Idade</label><div>@MissingValue.Display(pet.Age)</div></div>
+                        <div class="form-group"><label>Alimentação</label><div>@MissingValue.Display(pet.Food)</div></div>
+                        <div class="form-group"><label>Medicação</label><div>@(pet.HasMedication ? MissingValue.Display(pet.MedicationName, "Sim") : "Não")</div></div>
                         <div class="form-group"><label>Vermífugo</label><div>@Formatters.FormatDate(pet.VermifugeDate)</div></div>
                         <div class="form-group"><label>Antipulgas</label><div>@Formatters.FormatDate(pet.AntiFleaDate)</div></div>
                         <div class="form-group"><label>Vacinação</label><div>@Formatters.FormatDate(pet.VaccinationDate)</div></div>

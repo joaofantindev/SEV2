@@ -1,4 +1,5 @@
 ﻿@model SantoExpedito.Web.ViewModels.ClientIndexViewModel
+@using SantoExpedito.Application.Common
 @{
     ViewData["Title"] = "Clientes";
     ViewData["ActivePage"] = "clientes";
@@ -31,7 +32,7 @@
                     <td style="padding:14px 20px;"><a asp-action="Details" asp-route-id="@item.Id" style="color:inherit;text-decoration:none;font-weight:600;">@item.Name</a></td>
                     <td>@item.Cpf</td>
                     <td>@item.Phone</td>
-                    <td>@item.Email</td>
+                    <td>@MissingValue.Display(item.Email)</td>
                     <td>@item.PetsCount</td>
                     <td>@item.ActivePlansCount</td>
                     <td>

@@ -13,14 +13,15 @@
         <div class="form-card-header"><h2>Dados do Cliente</h2></div>
         <div class="form-card-body">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <p style="color:var(--text-muted);font-size:13px;margin-bottom:14px;">Campos opcionais podem ficar em branco ou receber <strong>faltante</strong>/<strong>n/a</strong>.</p>
             <div class="form-grid">
                 <div class="form-group full"><label asp-for="Name"></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name"></span></div>
                 <div class="form-group"><label asp-for="Cpf"></label><input asp-for="Cpf" class="form-control" data-mask="cpf" /><span asp-validation-for="Cpf"></span></div>
                 <div class="form-group"><label asp-for="Phone"></label><input asp-for="Phone" class="form-control" data-mask="phone" /><span asp-validation-for="Phone"></span></div>
-                <div class="form-group"><label asp-for="Email"></label><input asp-for="Email" class="form-control" /><span asp-validation-for="Email"></span></div>
-                <div class="form-group"><label asp-for="Cep"></label><input asp-for="Cep" class="form-control" data-mask="cep" /></div>
-                <div class="form-group full"><label asp-for="Address"></label><input asp-for="Address" class="form-control" /></div>
-                <div class="form-group full"><label asp-for="Notes"></label><textarea asp-for="Notes" class="form-control" rows="3"></textarea></div>
+                <div class="form-group"><label asp-for="Email"></label><input asp-for="Email" type="text" class="form-control" placeholder="email@exemplo.com ou faltante" /><span asp-validation-for="Email"></span></div>
+                <div class="form-group"><label asp-for="Cep"></label><input asp-for="Cep" class="form-control" data-mask="cep" placeholder="00000-000 ou faltante" /><span asp-validation-for="Cep"></span></div>
+                <div class="form-group full"><label asp-for="Address"></label><input asp-for="Address" class="form-control" placeholder="Endereço ou faltante" /></div>
+                <div class="form-group full"><label asp-for="Notes"></label><textarea asp-for="Notes" class="form-control" rows="3" placeholder="Observações (opcional)"></textarea></div>
                 <div class="form-group"><label asp-for="Taxidog"></label><select asp-for="Taxidog" class="form-control"><option value="true">Sim</option><option value="false">Não</option></select></div>
                 <div class="form-group"><label asp-for="Tosa"></label><select asp-for="Tosa" class="form-control"><option value="true">Sim</option><option value="false">Não</option></select></div>
             </div>
@@ -37,12 +38,12 @@
                     <input type="hidden" asp-for="Pets[i].Id" />
                     <div class="form-grid">
                         <div class="form-group"><label>Nome</label><input asp-for="Pets[i].Name" class="form-control" /></div>
-                        <div class="form-group"><label>Raça</label><input asp-for="Pets[i].Breed" class="form-control" /></div>
-                        <div class="form-group"><label>Porte</label><input asp-for="Pets[i].Size" class="form-control" /></div>
-                        <div class="form-group"><label>Idade</label><input asp-for="Pets[i].Age" class="form-control" /></div>
-                        <div class="form-group"><label>Alimentação</label><input asp-for="Pets[i].Food" class="form-control" /></div>
+                        <div class="form-group"><label>Raça</label><input asp-for="Pets[i].Breed" class="form-control" placeholder="ou faltante" /></div>
+                        <div class="form-group"><label>Porte</label><input asp-for="Pets[i].Size" class="form-control" placeholder="Pequeno/Médio/Grande ou faltante" /></div>
+                        <div class="form-group"><label>Idade</label><input asp-for="Pets[i].Age" class="form-control" placeholder="ex: 3 anos ou faltante" /></div>
+                        <div class="form-group"><label>Alimentação</label><input asp-for="Pets[i].Food" class="form-control" placeholder="ou faltante" /></div>
                         <div class="form-group"><label>Medicação?</label><select asp-for="Pets[i].HasMedication" class="form-control"><option value="false">Não</option><option value="true">Sim</option></select></div>
-                        <div class="form-group"><label>Nome medicação</label><input asp-for="Pets[i].MedicationName" class="form-control" /></div>
+                        <div class="form-group"><label>Nome medicação</label><input asp-for="Pets[i].MedicationName" class="form-control" placeholder="ou faltante" /></div>
                         <div class="form-group"><label>Vermífugo</label><input asp-for="Pets[i].VermifugeDate" type="date" class="form-control" /></div>
                         <div class="form-group"><label>Antipulgas</label><input asp-for="Pets[i].AntiFleaDate" type="date" class="form-control" /></div>
                         <div class="form-group"><label>Vacinação</label><input asp-for="Pets[i].VaccinationDate" type="date" class="form-control" /></div>
@@ -108,12 +109,12 @@
     const html = `<div class="pet-entry" data-index="${i}"><input type="hidden" name="Pets.Index" value="${i}" />
       <div class="form-grid">
         <div class="form-group"><label>Nome</label><input name="Pets[${i}].Name" class="form-control" /></div>
-        <div class="form-group"><label>Raça</label><input name="Pets[${i}].Breed" class="form-control" /></div>
-        <div class="form-group"><label>Porte</label><input name="Pets[${i}].Size" class="form-control" /></div>
-        <div class="form-group"><label>Idade</label><input name="Pets[${i}].Age" class="form-control" /></div>
-        <div class="form-group"><label>Alimentação</label><input name="Pets[${i}].Food" class="form-control" /></div>
+        <div class="form-group"><label>Raça</label><input name="Pets[${i}].Breed" class="form-control" placeholder="ou faltante" /></div>
+        <div class="form-group"><label>Porte</label><input name="Pets[${i}].Size" class="form-control" placeholder="Pequeno/Médio/Grande ou faltante" /></div>
+        <div class="form-group"><label>Idade</label><input name="Pets[${i}].Age" class="form-control" placeholder="ex: 3 anos ou faltante" /></div>
+        <div class="form-group"><label>Alimentação</label><input name="Pets[${i}].Food" class="form-control" placeholder="ou faltante" /></div>
         <div class="form-group"><label>Medicação?</label><select name="Pets[${i}].HasMedication" class="form-control"><option value="false">Não</option><option value="true">Sim</option></select></div>
-        <div class="form-group"><label>Nome medicação</label><input name="Pets[${i}].MedicationName" class="form-control" /></div>
+        <div class="form-group"><label>Nome medicação</label><input name="Pets[${i}].MedicationName" class="form-control" placeholder="ou faltante" /></div>
         <div class="form-group"><label>Vermífugo</label><input name="Pets[${i}].VermifugeDate" type="date" class="form-control" /></div>
         <div class="form-group"><label>Antipulgas</label><input name="Pets[${i}].AntiFleaDate" type="date" class="form-control" /></div>
         <div class="form-group"><label>Vacinação</label><input name="Pets[${i}].VaccinationDate" type="date" class="form-control" /></div>

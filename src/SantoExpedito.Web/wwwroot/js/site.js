@@ -10,6 +10,10 @@
     return d.replace(/(\d{2})(\d)/, "($1) $2").replace(/(\d{5})(\d)/, "$1-$2");
   };
   const maskCep = (v) => onlyDigits(v).slice(0,8).replace(/(\d{5})(\d)/, "$1-$2");
+  const missingMarker = (v) => {
+    const t = (v || "").trim().toLowerCase();
+    return t === "" || ["-","--","n/a","na","n/d","nd","null","vazio","sem","nenhum","nenhuma","faltante","faltando","nao informado","não informado","ausente"].includes(t);
+  };
 
   const validCpf = (v) => {
     const d = onlyDigits(v);
@@ -33,8 +37,14 @@
       e.target.setCustomValidity(invalid ? "CPF inválido." : "");
     });
   });
-  document.querySelectorAll("[data-mask='phone']").forEach(el => el.addEventListener("input", e => e.target.value = maskPhone(e.target.value)));
-  document.querySelectorAll("[data-mask='cep']").forEach(el => el.addEventListener("input", e => e.target.value = maskCep(e.target.value)));
+  document.querySelectorAll("[data-mask='phone']").forEach(el => el.addEventListener("input", e => {
+    if (missingMarker(e.target.value) && onlyDigits(e.target.value).length === 0) { e.target.value = e.target.value.trim(); return; }
+    e.target.value = maskPhone(e.target.value);
+  }));
+  document.querySelectorAll("[data-mask='cep']").forEach(el => el.addEventListener("input", e => {
+    if (missingMarker(e.target.value) && onlyDigits(e.target.value).length === 0) { e.target.value = e.target.value.trim(); return; }
+    e.target.value = maskCep(e.target.value);
+  }));
 
   const btn = document.getElementById("notifBtn");
   const panel = document.getElementById("notifPanel");
